@@ -1,0 +1,2327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LedgerLens — Transaction Categorizer</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+
+    <style>
+      :root{
+        --bg:#0a0e1a;
+        --panel:#0f1629;
+        --panel2:#0c1222;
+        --text:#e8eaf0;
+        --muted:#6b7280;
+        --line:#1e2d4a;
+        --teal:#00d4aa;
+        --coral:#ff6b6b;
+        --amber:#f59e0b;
+        --blue:#60a5fa;
+        --purple:#a78bfa;
+        --orange:#fb923c;
+        --shadow: 0 18px 60px rgba(0,0,0,.45);
+        --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --display:"Syne", system-ui, -apple-system, Segoe UI, Roboto, Inter, Helvetica, Arial, sans-serif;
+      }
+
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        margin:0;
+        background: radial-gradient(1200px 800px at 20% -20%, rgba(0,212,170,.18), transparent 55%),
+                    radial-gradient(900px 600px at 90% 10%, rgba(167,139,250,.14), transparent 55%),
+                    var(--bg);
+        color:var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Helvetica, Arial, sans-serif;
+        overflow:hidden;
+      }
+
+      ::selection{background:rgba(0,212,170,.22)}
+      a{color:inherit}
+
+      .app{
+        height:100vh;
+        display:grid;
+        grid-template-rows: 76px 1fr;
+      }
+
+      header{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:14px;
+        padding:14px 16px;
+        border-bottom:1px solid var(--line);
+        background: linear-gradient(180deg, rgba(15,22,41,.92), rgba(12,18,34,.88));
+        backdrop-filter: blur(10px);
+      }
+
+      .brand{
+        display:flex;
+        align-items:baseline;
+        gap:10px;
+        min-width: 210px;
+      }
+      .brand .logo{
+        font-family:var(--display);
+        font-weight:800;
+        letter-spacing:.4px;
+        font-size:22px;
+        line-height:1;
+      }
+      .brand .tag{
+        font-family:var(--mono);
+        font-size:12px;
+        color:var(--muted);
+        letter-spacing:.2px;
+      }
+
+      .header-mid{
+        flex:1;
+        display:flex;
+        align-items:center;
+        gap:12px;
+        min-width: 420px;
+      }
+
+      .upload-zone{
+        flex:1;
+        min-width: 280px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:10px;
+        padding:12px 12px;
+        border:1px dashed rgba(0,212,170,.55);
+        border-radius:12px;
+        background: rgba(15,22,41,.55);
+        color:var(--text);
+        cursor:pointer;
+        transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+        position:relative;
+        overflow:hidden;
+      }
+      .upload-zone:hover{
+        border-color: rgba(0,212,170,.92);
+        box-shadow: 0 0 0 2px rgba(0,212,170,.12), 0 0 24px rgba(0,212,170,.12);
+        transform: translateY(-1px);
+      }
+      .upload-zone.dragover{
+        border-color: rgba(0,212,170,1);
+        box-shadow: 0 0 0 3px rgba(0,212,170,.16), 0 0 36px rgba(0,212,170,.18);
+      }
+      .upload-zone .hint{
+        display:flex;
+        flex-direction:column;
+        gap:2px;
+        align-items:center;
+        text-align:center;
+      }
+      .upload-zone .hint strong{
+        font-family:var(--mono);
+        font-weight:600;
+        font-size:12px;
+        letter-spacing:.35px;
+      }
+      .upload-zone .hint span{
+        font-size:12px;
+        color:var(--muted);
+      }
+      .upload-zone .pulse{
+        position:absolute;
+        inset:-30%;
+        background: radial-gradient(circle at 30% 30%, rgba(0,212,170,.16), transparent 55%);
+        opacity:0;
+        transition: opacity .2s ease;
+        pointer-events:none;
+      }
+      .upload-zone.dragover .pulse{opacity:1; animation: pulse 1.25s ease-in-out infinite}
+      @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+
+      .kfield{
+        display:flex;
+        align-items:center;
+        gap:8px;
+      }
+      .kfield label{
+        font-family:var(--mono);
+        font-size:11px;
+        color:var(--muted);
+        white-space:nowrap;
+      }
+      .kfield input{
+        width: 260px;
+        border:1px solid var(--line);
+        border-radius:10px;
+        background: rgba(10,14,26,.8);
+        color:var(--text);
+        padding:10px 10px;
+        font-family:var(--mono);
+        font-size:12px;
+        outline:none;
+        transition: box-shadow .2s ease, border-color .2s ease;
+      }
+      .kfield input:focus{
+        border-color: rgba(0,212,170,.85);
+        box-shadow: 0 0 0 3px rgba(0,212,170,.12), 0 0 22px rgba(0,212,170,.12);
+      }
+
+      .btn{
+        appearance:none;
+        border:1px solid var(--line);
+        background: rgba(15,22,41,.75);
+        color:var(--text);
+        padding:10px 12px;
+        border-radius:10px;
+        cursor:pointer;
+        font-family:var(--mono);
+        font-size:12px;
+        transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+        user-select:none;
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+      }
+      .btn:hover{
+        transform: translateY(-1px);
+        border-color: rgba(0,212,170,.55);
+        box-shadow: 0 0 0 2px rgba(0,212,170,.10);
+      }
+      .btn.primary{
+        border-color: rgba(0,212,170,.5);
+        background: rgba(0,212,170,.10);
+      }
+      .btn.danger{
+        border-color: rgba(255,107,107,.45);
+        background: rgba(255,107,107,.10);
+      }
+
+      .header-right{
+        display:flex;
+        align-items:center;
+        gap:10px;
+        min-width: 310px;
+        justify-content:flex-end;
+      }
+
+      .status{
+        display:flex;
+        flex-direction:column;
+        gap:6px;
+        min-width: 260px;
+        align-items:flex-end;
+      }
+      .status .line{
+        font-family:var(--mono);
+        font-size:11px;
+        color:var(--muted);
+        display:flex;
+        align-items:center;
+        gap:8px;
+        white-space:nowrap;
+      }
+      .dot{
+        width:8px; height:8px; border-radius:999px;
+        background: rgba(107,114,128,.8);
+        box-shadow: 0 0 0 0 rgba(0,212,170,.0);
+      }
+      .dot.processing{
+        background: var(--teal);
+        animation: dotPulse 1.1s ease-in-out infinite;
+      }
+      @keyframes dotPulse{
+        0%{box-shadow:0 0 0 0 rgba(0,212,170,.0)}
+        50%{box-shadow:0 0 0 10px rgba(0,212,170,.08)}
+        100%{box-shadow:0 0 0 0 rgba(0,212,170,.0)}
+      }
+      .progress{
+        width: 260px;
+        height: 8px;
+        border:1px solid var(--line);
+        border-radius:999px;
+        background: rgba(10,14,26,.65);
+        overflow:hidden;
+      }
+      .progress > div{
+        height:100%;
+        width:0%;
+        background: rgba(0,212,170,.9);
+        transition: width .25s ease;
+      }
+
+      main{
+        height:calc(100vh - 76px);
+        display:grid;
+        grid-template-columns: 280px 1fr;
+        gap:0;
+      }
+
+      aside{
+        border-right:1px solid var(--line);
+        background: rgba(15,22,41,.65);
+        backdrop-filter: blur(10px);
+        padding:14px 12px;
+        overflow:auto;
+      }
+
+      .kpi-head{
+        display:flex;
+        justify-content:space-between;
+        align-items:flex-start;
+        gap:10px;
+        padding:6px 6px 12px 6px;
+      }
+      .kpi-head .title{
+        font-family:var(--display);
+        font-weight:800;
+        font-size:15px;
+        letter-spacing:.3px;
+      }
+      .kpi-head .sub{
+        font-family:var(--mono);
+        font-size:11px;
+        color:var(--muted);
+        margin-top:4px;
+      }
+      .kpi-cards{
+        display:grid;
+        grid-template-columns: 1fr;
+        gap:10px;
+      }
+      .card{
+        border:1px solid var(--line);
+        border-radius:14px;
+        background: rgba(12,18,34,.82);
+        box-shadow: 0 12px 30px rgba(0,0,0,.22);
+        padding:10px 10px;
+      }
+      .card .label{
+        font-family:var(--mono);
+        font-size:11px;
+        color:var(--muted);
+        display:flex;
+        justify-content:space-between;
+        gap:10px;
+        align-items:center;
+      }
+      .card .value{
+        margin-top:7px;
+        font-family:var(--mono);
+        font-size:18px;
+        font-weight:650;
+        letter-spacing:.2px;
+      }
+      .value.positive{color: var(--teal)}
+      .value.negative{color: var(--coral)}
+      .badge{
+        font-family:var(--mono);
+        font-size:10px;
+        padding:3px 7px;
+        border-radius:999px;
+        border:1px solid rgba(255,255,255,.08);
+        background: rgba(107,114,128,.14);
+        color: var(--text);
+      }
+      .badge.warn{background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.25); color: #fbbf24}
+      .badge.danger{background: rgba(255,107,107,.14); border-color: rgba(255,107,107,.25); color: #fecaca}
+
+      .input-row{
+        display:flex;
+        gap:8px;
+        align-items:center;
+        margin-top:8px;
+      }
+      .input-row input{
+        width: 100%;
+        border:1px solid var(--line);
+        border-radius:10px;
+        background: rgba(10,14,26,.72);
+        color:var(--text);
+        padding:9px 10px;
+        font-family:var(--mono);
+        font-size:12px;
+        outline:none;
+      }
+      .input-row input:focus{
+        border-color: rgba(0,212,170,.6);
+        box-shadow: 0 0 0 3px rgba(0,212,170,.10);
+      }
+
+      .mini-chart{
+        margin-top:10px;
+        display:flex;
+        flex-direction:column;
+        gap:8px;
+      }
+      .bar{
+        display:grid;
+        grid-template-columns: 1fr 60px;
+        gap:10px;
+        align-items:center;
+      }
+      .bar .track{
+        height: 10px;
+        border-radius:999px;
+        background: rgba(107,114,128,.14);
+        border:1px solid rgba(255,255,255,.06);
+        overflow:hidden;
+      }
+      .bar .fill{
+        height:100%;
+        width:0%;
+        background: rgba(0,212,170,.8);
+        transition: width .25s ease;
+      }
+      .bar .amt{
+        text-align:right;
+        font-family:var(--mono);
+        font-size:11px;
+        color:var(--muted);
+        white-space:nowrap;
+      }
+      .bar .name{
+        font-family:var(--mono);
+        font-size:10px;
+        color:var(--muted);
+        margin-bottom:4px;
+        display:flex;
+        justify-content:space-between;
+        gap:8px;
+      }
+
+      section{
+        overflow:hidden;
+        display:flex;
+        flex-direction:column;
+        min-width: 0;
+      }
+
+      .banner{
+        margin: 12px 14px 0 14px;
+        padding:10px 12px;
+        border:1px solid rgba(245,158,11,.30);
+        background: rgba(245,158,11,.08);
+        border-radius:14px;
+        display:none;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap:12px;
+      }
+      .banner .text{
+        font-family:var(--mono);
+        font-size:12px;
+        color:#fbbf24;
+      }
+
+      .filters{
+        margin: 12px 14px 10px 14px;
+        display:flex;
+        gap:10px;
+        align-items:center;
+        flex-wrap:wrap;
+      }
+      .filters .search{
+        flex:1;
+        min-width: 240px;
+        display:flex;
+        align-items:center;
+        gap:10px;
+        border:1px solid var(--line);
+        border-radius:14px;
+        padding:10px 12px;
+        background: rgba(12,18,34,.7);
+      }
+      .filters .search span{
+        font-family:var(--mono);
+        color:var(--muted);
+        font-size:12px;
+      }
+      .filters .search input{
+        flex:1;
+        border:none;
+        background:transparent;
+        color:var(--text);
+        outline:none;
+        font-family:var(--mono);
+        font-size:12px;
+      }
+      .filters select{
+        border:1px solid var(--line);
+        border-radius:12px;
+        padding:10px 10px;
+        background: rgba(12,18,34,.7);
+        color:var(--text);
+        font-family:var(--mono);
+        font-size:12px;
+        outline:none;
+        min-width: 160px;
+      }
+      .filters select:focus{
+        border-color: rgba(0,212,170,.7);
+        box-shadow: 0 0 0 3px rgba(0,212,170,.10);
+      }
+
+      .table-wrap{
+        margin: 0 14px 14px 14px;
+        border:1px solid var(--line);
+        border-radius:16px;
+        overflow:hidden;
+        background: rgba(12,18,34,.75);
+        box-shadow: var(--shadow);
+        display:flex;
+        flex-direction:column;
+        min-height: 0;
+      }
+      table{
+        width:100%;
+        border-collapse:separate;
+        border-spacing:0;
+        font-family: var(--mono);
+        font-size:12px;
+      }
+      thead th{
+        position:sticky;
+        top:0;
+        z-index:5;
+        background: rgba(12,18,34,.96);
+        border-bottom:1px solid var(--line);
+        text-align:left;
+        padding:10px 10px;
+        color: rgba(232,234,240,.92);
+        user-select:none;
+        cursor:pointer;
+        white-space:nowrap;
+      }
+      thead th .sort{
+        color:var(--muted);
+        font-size:10px;
+        margin-left:6px;
+      }
+      tbody{
+        display:block;
+        overflow:auto;
+        height: 100%;
+        max-height: calc(100vh - 76px - 24px - 52px - 22px - 20px);
+      }
+      thead, tbody tr{
+        display:table;
+        width:100%;
+        table-layout:fixed;
+      }
+      tbody tr{
+        border-bottom:1px solid rgba(30,45,74,.55);
+        background: rgba(10,14,26,.30);
+        transition: background .15s ease;
+        position:relative;
+      }
+      tbody tr:hover{background: rgba(15,22,41,.55)}
+
+      tbody tr::before{
+        content:"";
+        position:absolute;
+        left:0; top:0; bottom:0;
+        width:3px;
+        background: transparent;
+      }
+      tbody tr.needs-review::before{background: rgba(245,158,11,.9)}
+      tbody tr.manual-overridden::before{background: rgba(251,146,60,.92)}
+      tbody tr.ai-processing::before{background: rgba(0,212,170,.95); animation: edgePulse 1.1s ease-in-out infinite}
+      @keyframes edgePulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+      td{
+        padding:9px 10px;
+        border-bottom:1px solid rgba(30,45,74,.55);
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+        vertical-align:middle;
+      }
+      td.num{font-variant-numeric: tabular-nums}
+      td.amount{ text-align:right; font-weight:600}
+      td.amount.positive{ color: rgba(0,212,170,.95)}
+      td.amount.negative{ color: rgba(255,107,107,.92)}
+
+      .desc{
+        max-width: 100%;
+      }
+      .desc .tip{
+        border-bottom:1px dotted rgba(107,114,128,.45);
+      }
+      .pill-select{
+        width: 100%;
+        max-width: 100%;
+        border-radius:999px;
+        padding:7px 10px;
+        border:1px solid rgba(255,255,255,.08);
+        background: rgba(15,22,41,.85);
+        color: var(--text);
+        outline:none;
+        font-family: var(--mono);
+        font-size:12px;
+        cursor:pointer;
+        transition: box-shadow .2s ease, border-color .2s ease, transform .15s ease;
+      }
+      .pill-select:hover{transform: translateY(-1px)}
+      .pill-select:focus{
+        border-color: rgba(0,212,170,.8);
+        box-shadow: 0 0 0 3px rgba(0,212,170,.12), 0 0 22px rgba(0,212,170,.10);
+      }
+      tr.needs-review .pill-select{
+        border-color: rgba(245,158,11,.55);
+        box-shadow: 0 0 0 2px rgba(245,158,11,.10);
+      }
+      .conf{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width: 48px;
+        padding:4px 8px;
+        border-radius:999px;
+        font-weight:700;
+        font-size:11px;
+        color:#08141b;
+      }
+      .conf.high{background: rgba(0,212,170,.95)}
+      .conf.med{background: rgba(245,158,11,.95)}
+      .conf.low{background: rgba(255,107,107,.92); animation: dangerPulse 1.1s ease-in-out infinite}
+      @keyframes dangerPulse{0%,100%{filter:saturate(1)}50%{filter:saturate(1.6)}}
+
+      .tag{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        padding:4px 8px;
+        border-radius:999px;
+        border:1px solid rgba(255,255,255,.08);
+        font-size:10px;
+        font-weight:700;
+        letter-spacing:.3px;
+        color: rgba(232,234,240,.95);
+        background: rgba(107,114,128,.14);
+      }
+      .tag.regex{background: rgba(96,165,250,.18); border-color: rgba(96,165,250,.22); color: rgba(191,219,254,.95)}
+      .tag.ai{background: rgba(167,139,250,.18); border-color: rgba(167,139,250,.22); color: rgba(221,214,254,.95)}
+      .tag.manual{background: rgba(251,146,60,.18); border-color: rgba(251,146,60,.22); color: rgba(255,237,213,.95)}
+      .tag.review{background: rgba(255,107,107,.18); border-color: rgba(255,107,107,.22); color: rgba(254,202,202,.95); animation: reviewPulse 1.2s ease-in-out infinite}
+      @keyframes reviewPulse{0%,100%{opacity:.85}50%{opacity:1}}
+
+      .icon-btn{
+        border:1px solid rgba(255,255,255,.08);
+        background: rgba(15,22,41,.65);
+        color: rgba(232,234,240,.88);
+        width: 30px;
+        height: 30px;
+        border-radius:10px;
+        cursor:pointer;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+      }
+      .icon-btn:hover{
+        transform: translateY(-1px);
+        border-color: rgba(0,212,170,.55);
+        box-shadow: 0 0 0 2px rgba(0,212,170,.10);
+      }
+
+      .empty{
+        padding: 30px 18px;
+        text-align:center;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .toast-wrap{
+        position:fixed;
+        right: 14px;
+        bottom: 14px;
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+        z-index: 99;
+        pointer-events:none;
+      }
+      .toast{
+        pointer-events:auto;
+        width: min(380px, calc(100vw - 28px));
+        border:1px solid rgba(255,255,255,.10);
+        background: rgba(12,18,34,.92);
+        border-radius:14px;
+        padding:10px 12px;
+        box-shadow: 0 16px 50px rgba(0,0,0,.45);
+        display:flex;
+        align-items:flex-start;
+        gap:10px;
+        animation: toastIn .18s ease-out;
+      }
+      @keyframes toastIn{from{transform:translateY(8px); opacity:0}to{transform:translateY(0); opacity:1}}
+      .toast .kind{
+        width: 10px;
+        height: 10px;
+        border-radius:999px;
+        margin-top: 4px;
+        background: rgba(107,114,128,.8);
+      }
+      .toast.success .kind{background: rgba(0,212,170,.95)}
+      .toast.info .kind{background: rgba(167,139,250,.95)}
+      .toast.warn .kind{background: rgba(245,158,11,.95)}
+      .toast.error .kind{background: rgba(255,107,107,.95)}
+      .toast .msg{
+        flex:1;
+        font-family: var(--mono);
+        font-size:12px;
+        color: rgba(232,234,240,.92);
+        line-height:1.35;
+      }
+      .toast .x{
+        border:none;
+        background:transparent;
+        color: rgba(232,234,240,.72);
+        cursor:pointer;
+        font-family: var(--mono);
+        pointer-events:auto;
+      }
+
+      .modal-backdrop{
+        position:fixed;
+        inset:0;
+        background: rgba(0,0,0,.58);
+        display:none;
+        align-items:center;
+        justify-content:center;
+        z-index: 80;
+        padding: 16px;
+      }
+      .modal{
+        width: min(720px, 96vw);
+        border:1px solid var(--line);
+        border-radius:16px;
+        background: rgba(12,18,34,.96);
+        box-shadow: 0 24px 80px rgba(0,0,0,.6);
+        overflow:hidden;
+      }
+      .modal header{
+        height:auto;
+        padding:12px 14px;
+        border-bottom:1px solid var(--line);
+        background: rgba(15,22,41,.75);
+      }
+      .modal header .h{
+        font-family:var(--display);
+        font-weight:800;
+        font-size:16px;
+      }
+      .modal .body{
+        padding: 14px;
+        display:grid;
+        grid-template-columns: 1fr 240px;
+        gap: 12px;
+      }
+      .modal textarea, .modal input{
+        width:100%;
+        border:1px solid var(--line);
+        background: rgba(10,14,26,.72);
+        color: var(--text);
+        border-radius:12px;
+        font-family: var(--mono);
+        font-size:12px;
+        outline:none;
+        padding:10px 10px;
+      }
+      .modal textarea{min-height: 120px; resize:vertical}
+      .modal .footer{
+        padding: 12px 14px;
+        border-top:1px solid var(--line);
+        display:flex;
+        justify-content:space-between;
+        gap:10px;
+        align-items:center;
+        background: rgba(15,22,41,.75);
+      }
+      .muted{
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size:11px;
+      }
+
+      .cascade{
+        animation: cascadeIn .28s ease-out both;
+      }
+      @keyframes cascadeIn{from{transform:translateY(8px); opacity:0}to{transform:translateY(0); opacity:1}}
+
+      @media (max-width: 980px){
+        main{grid-template-columns: 1fr}
+        aside{display:none}
+        .header-mid{min-width: 0}
+        .kfield input{width: 190px}
+        .status{display:none}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <div class="logo">LedgerLens</div>
+          <div class="tag">startup transaction categorizer</div>
+        </div>
+
+        <div class="header-mid">
+          <div id="uploadZone" class="upload-zone" role="button" tabindex="0" aria-label="Upload CSV">
+            <div class="pulse"></div>
+            <div class="hint">
+              <strong id="uploadHint">Drag & drop CSV or click to browse</strong>
+              <span>Instant regex pass, then batched Groq AI for low-confidence</span>
+            </div>
+            <input id="fileInput" type="file" accept=".csv,text/csv,.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+          </div>
+
+          <div class="kfield">
+            <label for="groqKey">Groq key</label>
+            <input id="groqKey" type="password" placeholder="gsk_••••••••••••" autocomplete="off" />
+            <button id="testKeyBtn" class="btn">Test</button>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button id="exportBtn" class="btn primary" title="Ctrl/Cmd+E">Export</button>
+          <button id="resetBtn" class="btn danger" title="Clear current session">Reset</button>
+          <div class="status">
+            <div class="line">
+              <span class="dot" id="procDot"></span>
+              <span id="procText">Idle</span>
+            </div>
+            <div class="progress"><div id="procBar"></div></div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <aside>
+          <div class="kpi-head">
+            <div>
+              <div class="title">Live KPIs</div>
+              <div class="sub">Recalculates instantly on category changes</div>
+            </div>
+            <span id="needsReviewBadge" class="badge danger" style="display:none;">Needs review</span>
+          </div>
+
+          <div class="card">
+            <div class="label">
+              <span>Opening balance</span>
+              <span class="badge">Runway input</span>
+            </div>
+            <div class="input-row">
+              <input id="openingBalance" inputmode="decimal" placeholder="e.g. 250000" />
+            </div>
+            <div class="muted" style="margin-top:8px;">
+              Used only for runway. Keep it as cash-on-hand at the start of the period.
+            </div>
+          </div>
+
+          <div id="kpiCards" class="kpi-cards"></div>
+        </aside>
+
+        <section>
+          <div id="groqBanner" class="banner">
+            <div class="text">Add your Groq API key to enable AI categorization for low-confidence transactions.</div>
+            <button id="dismissBanner" class="btn">Dismiss</button>
+          </div>
+
+          <div class="filters">
+            <div class="search" title="Ctrl/Cmd+K">
+              <span>Search</span>
+              <input id="searchInput" placeholder="description contains…" />
+            </div>
+            <select id="flowFilter" aria-label="Flow type filter">
+              <option value="all">All flows</option>
+              <option value="inflow">Inflow</option>
+              <option value="outflow">Outflow</option>
+            </select>
+            <select id="sourceFilter" aria-label="Source filter">
+              <option value="all">All sources</option>
+              <option value="regex">Regex</option>
+              <option value="ai">AI</option>
+              <option value="manual">Manual</option>
+              <option value="review">Review needed</option>
+            </select>
+            <select id="confFilter" aria-label="Confidence filter">
+              <option value="all">All confidence</option>
+              <option value="review">Review needed (&lt;75%)</option>
+              <option value="high">High (≥90%)</option>
+              <option value="mid">Medium (75–89%)</option>
+              <option value="low">Low (&lt;75%)</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-col="id" style="width:52px;"># <span class="sort" id="sort-id"></span></th>
+                  <th data-col="date" style="width:140px;">Date <span class="sort" id="sort-date"></span></th>
+                  <th data-col="description">Description <span class="sort" id="sort-description"></span></th>
+                  <th data-col="amount" style="width:120px; text-align:right;">Amount <span class="sort" id="sort-amount"></span></th>
+                  <th data-col="category" style="width:260px;">Category <span class="sort" id="sort-category"></span></th>
+                  <th data-col="confidence" style="width:120px;">Confidence <span class="sort" id="sort-confidence"></span></th>
+                  <th data-col="source" style="width:120px;">Source <span class="sort" id="sort-source"></span></th>
+                  <th style="width:64px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tbody">
+                <tr><td class="empty" colspan="8">Upload a CSV to begin.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast-wrap" id="toasts"></div>
+
+    <div class="modal-backdrop" id="editModalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-label="Edit transaction">
+        <header>
+          <div class="h">Edit transaction</div>
+        </header>
+        <div class="body">
+          <div>
+            <div class="muted" style="margin-bottom:6px;">Description</div>
+            <textarea id="editDesc"></textarea>
+            <div class="muted" style="margin-top:10px;">Tip: Editing a description can change regex/AI categorization when you re-run.</div>
+          </div>
+          <div>
+            <div class="muted" style="margin-bottom:6px;">Amount</div>
+            <input id="editAmt" inputmode="decimal" />
+            <div class="muted" style="margin:12px 0 6px 0;">Date</div>
+            <input id="editDate" />
+            <div class="muted" style="margin:12px 0 6px 0;">Re-run categorization</div>
+            <button id="rerunBtn" class="btn primary" style="width:100%;">Re-run pipeline</button>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="muted" id="editMeta"></div>
+          <div style="display:flex; gap:10px;">
+            <button id="closeEditBtn" class="btn">Close</button>
+            <button id="saveEditBtn" class="btn primary">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="mapModalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-label="Map CSV columns">
+        <header>
+          <div class="h">Map CSV columns</div>
+        </header>
+        <div class="body" style="grid-template-columns: 1fr;">
+          <div class="muted">
+            We couldn’t confidently parse amounts from the detected column. Choose the correct columns below.
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:10px;">
+            <div>
+              <div class="muted" style="margin-bottom:6px;">Date column</div>
+              <select id="mapDate" style="width:100%;"></select>
+            </div>
+            <div>
+              <div class="muted" style="margin-bottom:6px;">Description column</div>
+              <select id="mapDesc" style="width:100%;"></select>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <div class="muted" style="margin-bottom:6px;">Amount column</div>
+              <select id="mapAmount" style="width:100%;"></select>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="muted">Your selection is used only for this upload.</div>
+          <div style="display:flex; gap:10px;">
+            <button id="cancelMapBtn" class="btn">Cancel</button>
+            <button id="applyMapBtn" class="btn primary">Apply mapping</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // CATEGORY MAP DATA (embedded exactly)
+      const CATEGORY_MAP = {
+        "Product / Service Revenue":      { kpi: "Income Analysis",       excludePL: false, sub: "Core Revenue",                   flow: "Inflow",  color: "#1D9E75" },
+        "Accounts Receivable Receipt":    { kpi: "Cash Flow Management",  excludePL: false, sub: "Cash Timing",                    flow: "Inflow",  color: "#0d7a5a" },
+        "Investor Funding / Equity":      { kpi: "Cash Flow Management",  excludePL: true,  sub: "Non-operating Inflow",           flow: "Inflow",  color: "#534AB7" },
+        "Loan / Debt Proceeds":           { kpi: "Cash Flow Management",  excludePL: true,  sub: "Non-operating Inflow",           flow: "Inflow",  color: "#378ADD" },
+        "Grant / Subsidy Received":       { kpi: "Income Analysis",       excludePL: false, sub: "Non-operating Inflow",           flow: "Inflow",  color: "#0F6E56" },
+        "Refund Received":                { kpi: "Expense Analysis",      excludePL: false, sub: "Contra-Expense",                 flow: "Inflow",  color: "#888780" },
+        "Interest / Investment Income":   { kpi: "Income Analysis",       excludePL: false, sub: "Non-operating Income",           flow: "Inflow",  color: "#BA7517" },
+        "Other Income":                   { kpi: "Income Analysis",       excludePL: false, sub: "Miscellaneous",                  flow: "Inflow",  color: "#6b7280" },
+        "Salaries & Payroll":             { kpi: "Expense Analysis",      excludePL: false, sub: "Fixed Cost",                    flow: "Outflow", color: "#E24B4A" },
+        "Rent & Office Space":            { kpi: "Expense Analysis",      excludePL: false, sub: "Fixed Cost",                    flow: "Outflow", color: "#D85A30" },
+        "Software & SaaS Subscriptions":  { kpi: "Expense Analysis",      excludePL: false, sub: "Fixed Cost",                    flow: "Outflow", color: "#993C1D" },
+        "Internet & Utilities":           { kpi: "Expense Analysis",      excludePL: false, sub: "Fixed Cost",                    flow: "Outflow", color: "#639922" },
+        "Insurance":                      { kpi: "Expense Analysis",      excludePL: false, sub: "Fixed Cost",                    flow: "Outflow", color: "#5F5E5A" },
+        "Loan EMI / Debt Repayment":      { kpi: "Cash Flow Management",  excludePL: false, sub: "Fixed Cost",                    flow: "Outflow", color: "#791F1F" },
+        "Cost of Goods Sold (COGS)":      { kpi: "Profitability",         excludePL: false, sub: "Variable Cost – COGS",          flow: "Outflow", color: "#D85A30" },
+        "Marketing & Advertising":        { kpi: "Expense Analysis",      excludePL: false, sub: "Variable Cost – Growth",        flow: "Outflow", color: "#D4537E" },
+        "Contractor & Freelancer":        { kpi: "Expense Analysis",      excludePL: false, sub: "Variable Cost – Operations",    flow: "Outflow", color: "#7F77DD" },
+        "Travel & Accommodation":         { kpi: "Expense Analysis",      excludePL: false, sub: "Variable Cost – Operations",    flow: "Outflow", color: "#EF9F27" },
+        "Professional & Legal Fees":      { kpi: "Expense Analysis",      excludePL: false, sub: "Variable Cost – Compliance",    flow: "Outflow", color: "#534AB7" },
+        "Taxes & Government Dues":        { kpi: "Expense Analysis",      excludePL: false, sub: "Variable Cost – Compliance",    flow: "Outflow", color: "#A32D2D" },
+        "Equipment & Hardware":           { kpi: "Expense Analysis",      excludePL: false, sub: "One-time / Capex",              flow: "Outflow", color: "#3B6D11" },
+        "Food, Meals & Entertainment":    { kpi: "Expense Analysis",      excludePL: false, sub: "Variable Cost – Operations",    flow: "Outflow", color: "#BA7517" },
+        "Accounts Payable Payment":       { kpi: "Cash Flow Management",  excludePL: false, sub: "Cash Timing",                   flow: "Outflow", color: "#c03030" },
+        "Security Deposit":               { kpi: "Cash Flow Management",  excludePL: true,  sub: "Balance Sheet",                 flow: "Both",    color: "#888780" },
+        "Inter-Account Transfer":         { kpi: "Cash Flow Management",  excludePL: true,  sub: "Internal – Exclude",            flow: "Both",    color: "#4a5568" },
+        "Advance / Prepayment to Vendor": { kpi: "Cash Flow Management",  excludePL: false, sub: "One-time / Capex",              flow: "Outflow", color: "#c47e1a" },
+        "Other Expense":                  { kpi: "Expense Analysis",      excludePL: false, sub: "Miscellaneous",                 flow: "Outflow", color: "#6b7280" }
+      };
+
+      // RULES DATA (embedded exactly)
+      const RULES = [
+        // Revenue
+        { pattern: "stripe.*subscription|subscription.*revenue|subscription.*transfer", category: "Product / Service Revenue", confidence: 1.0 },
+        { pattern: "stripe.*client|client.*payment|invoice.*payment|invoice.*receipt", category: "Accounts Receivable Receipt", confidence: 1.0 },
+        { pattern: "razorpay.*settlement|razorpay.*transfer|payment.*gateway.*settlement", category: "Product / Service Revenue", confidence: 0.95 },
+        { pattern: "cashfree|payu|instamojo|paypal.*transfer|payoneer", category: "Product / Service Revenue", confidence: 0.9 },
+        { pattern: "seed round|series [a-e]|angel invest|vc fund|funding disburs|safe note|convertible note", category: "Investor Funding / Equity", confidence: 0.95 },
+        { pattern: "term loan.*disburs|loan.*proceed|venture debt|credit line.*draw|working capital.*loan", category: "Loan / Debt Proceeds", confidence: 0.95 },
+        { pattern: "startup india|dsir grant|meity grant|government grant|subsidy.*receive|grant.*receive|accelerator.*grant", category: "Grant / Subsidy Received", confidence: 0.9 },
+        { pattern: "interest income|fd interest|fixed deposit.*interest|savings.*interest|liquid fund.*redeem|treasury.*return", category: "Interest / Investment Income", confidence: 0.9 },
+        { pattern: "refund|reversal|cashback|chargeback.*credit", category: "Refund Received", confidence: 0.85 },
+        // Payroll
+        { pattern: "gusto|gusto payroll|gusto.*mid.month|gusto.*month.end", category: "Salaries & Payroll", confidence: 1.0 },
+        { pattern: "razorpay.*payroll|\\bpayroll\\b|\\bsalary\\b|\\bsalaries\\b|staff payment|employee.*payment|pf contribution|\\bepf\\b|\\besic\\b|provident fund", category: "Salaries & Payroll", confidence: 1.0 },
+        // Rent
+        { pattern: "office rent|monthly rent|rent payment|lease payment", category: "Rent & Office Space", confidence: 1.0 },
+        { pattern: "wework|coworking|co.working|awfis|91springboard|innov8|regus|workspace.*pass|day pass|hot desk", category: "Rent & Office Space", confidence: 1.0 },
+        // SaaS
+        { pattern: "\\baws\\b|amazon web services|aws monthly|aws.*bill", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "google cloud|\\bgcp\\b|google.*compute", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "vercel|netlify|railway|render\\.com|fly\\.io|heroku|digitalocean|linode|vultr", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\bgithub\\b|github enterprise|\\bgitlab\\b", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\bnotion\\b|notion team|notion.*plan", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\bslack\\b|slack business|slack.*plus|slack.*pro", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\blinear\\b|linear app|linear.*plan", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "google workspace|g suite|gsuite", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\bfigma\\b|\\bzoom\\b|\\bhubspot\\b|\\bintercom\\b|\\bjira\\b|\\bconfluence\\b|\\batlassian\\b", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\bdatadog\\b|\\bsentry\\b|\\bmixpanel\\b|\\bamplitude\\b|\\bsegment\\b", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "sendgrid|mailchimp|mailgun|postmark|twilio|vonage|messagebird", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "microsoft 365|office 365|ms teams|azure.*subscription", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "\\bcloudflare\\b|\\bfastly\\b|cdn.*subscription", category: "Software & SaaS Subscriptions", confidence: 1.0 },
+        { pattern: "saas.*subscription|software.*subscription|annual.*plan|monthly.*plan|pro plan|team plan|enterprise plan|business.*plan", category: "Software & SaaS Subscriptions", confidence: 0.8 },
+        // Utilities
+        { pattern: "internet service|comcast|spectrum|att internet|verizon.*internet|airtel.*broadband|jio.*fiber|\\bbsnl\\b|act fibernet", category: "Internet & Utilities", confidence: 1.0 },
+        { pattern: "electricity.*bill|electric.*bill|power bill|utility bill", category: "Internet & Utilities", confidence: 1.0 },
+        // Insurance
+        { pattern: "insurance premium|health insurance|group.*insurance|d&o insurance|liability insurance|cyber insurance", category: "Insurance", confidence: 1.0 },
+        // Loan EMI
+        { pattern: "\\bemi\\b|loan.*emi|loan.*repayment|emi.*payment|term loan.*repay|debt.*repay", category: "Loan EMI / Debt Repayment", confidence: 1.0 },
+        // Marketing
+        { pattern: "meta ads|facebook ads|instagram ads|fb ads", category: "Marketing & Advertising", confidence: 1.0 },
+        { pattern: "google ads|google adwords|google.*campaign|adwords", category: "Marketing & Advertising", confidence: 1.0 },
+        { pattern: "linkedin ads|linkedin.*campaign|twitter ads|youtube ads|programmatic|display ads|performance marketing", category: "Marketing & Advertising", confidence: 1.0 },
+        { pattern: "ads campaign|ad campaign|\\badvertising\\b|sponsored post|influencer|media buy|pr agency", category: "Marketing & Advertising", confidence: 0.85 },
+        // Contractors
+        { pattern: "upwork|toptal|fiverr|freelancer\\.com|99designs|designhill|peopleperhour", category: "Contractor & Freelancer", confidence: 1.0 },
+        { pattern: "contractor.*payment|freelancer.*payment|consultant.*fee|consulting.*invoice|independent.*contractor", category: "Contractor & Freelancer", confidence: 0.9 },
+        // Travel
+        { pattern: "\\buber\\b|\\bola\\b|\\blyft\\b|cab.*booking|taxi.*fare", category: "Travel & Accommodation", confidence: 1.0 },
+        { pattern: "indigo|air india|vistara|spicejet|american airlines|united airlines|delta|emirates|\\bflight\\b|airfare", category: "Travel & Accommodation", confidence: 1.0 },
+        { pattern: "\\bhotel\\b|marriott|hilton|airbnb|\\boyo\\b|makemytrip|cleartrip|goibibo|booking\\.com|accommodation", category: "Travel & Accommodation", confidence: 1.0 },
+        { pattern: "client visit|business travel|travel.*expense|travel.*reimburs", category: "Travel & Accommodation", confidence: 0.85 },
+        // Food
+        { pattern: "\\bdoordash\\b|\\bswiggy\\b|\\bzomato\\b|\\bubereats\\b|food delivery|team lunch|team dinner|office lunch", category: "Food, Meals & Entertainment", confidence: 1.0 },
+        { pattern: "\\bstarbucks\\b|\\bcafe\\b|\\bcoffee\\b|\\brestaurant\\b|\\bdining\\b|\\blunch\\b|\\bdinner\\b|\\bbreakfast\\b", category: "Food, Meals & Entertainment", confidence: 0.85 },
+        // Professional
+        { pattern: "chartered accountant|audit fee|statutory audit|\\bca fee|\\bcs fee|company secretary|roc filing", category: "Professional & Legal Fees", confidence: 1.0 },
+        { pattern: "legal fee|lawyer fee|advocate fee|law firm|legal counsel|legal retainer|professional fee|advisory fee", category: "Professional & Legal Fees", confidence: 0.9 },
+        // Taxes
+        { pattern: "\\bgst\\b|gst payment|tds payment|advance tax|income tax payment|government.*tax|\\btds\\b", category: "Taxes & Government Dues", confidence: 1.0 },
+        // Equipment
+        { pattern: "macbook|\\blaptop\\b|\\bmonitor\\b|\\bkeyboard\\b|\\bmouse\\b|\\bprinter\\b|\\bserver\\b|hardware purchase|equipment purchase", category: "Equipment & Hardware", confidence: 1.0 },
+        // Internal
+        { pattern: "transfer to own|transfer to self|inter.account|internal transfer|opening balance|closing balance", category: "Inter-Account Transfer", confidence: 0.9 },
+        // Advance
+        { pattern: "advance.*vendor|vendor.*advance|prepayment.*vendor|supplier.*deposit|prepaid.*service", category: "Advance / Prepayment to Vendor", confidence: 0.85 },
+        // Office supplies (low confidence — Groq will often get these)
+        { pattern: "office supplies|stationery|amazon.*supplies|office.*material", category: "Other Expense", confidence: 0.75 },
+      ];
+
+      // STATE MANAGEMENT (exact shape)
+      const state = {
+        transactions: [],
+        groqApiKey: '',
+        openingBalance: 0,
+        isProcessing: false,
+        processingProgress: 0,
+        filters: {
+          search: '',
+          flowType: 'all',
+          source: 'all',
+          sortCol: 'date',
+          sortDir: 'asc',
+        }
+      };
+
+      // ---------- Utilities ----------
+      const $ = (sel, root=document) => root.querySelector(sel);
+      const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+      const CATEGORY_LIST = Object.keys(CATEGORY_MAP);
+
+      function formatCurrency(n){
+        const sign = n < 0 ? '-' : '';
+        const abs = Math.abs(n);
+        const parts = abs.toFixed(2).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return `${sign}${parts[0]}.${parts[1]}`;
+      }
+      function formatCurrencyNoSign(n){
+        const abs = Math.abs(n);
+        const parts = abs.toFixed(2).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return `${parts[0]}.${parts[1]}`;
+      }
+      function formatPct(n){
+        if (n === null || Number.isNaN(n)) return '—';
+        return `${n.toFixed(1)}%`;
+      }
+      function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+
+      function toast(kind, message, opts={}){
+        const wrap = $('#toasts');
+        const el = document.createElement('div');
+        el.className = `toast ${kind}`;
+        el.innerHTML = `
+          <div class="kind"></div>
+          <div class="msg">${escapeHtml(message)}</div>
+          <button class="x" aria-label="Dismiss">×</button>
+        `;
+        wrap.appendChild(el);
+        const t = setTimeout(()=>{ el.remove(); }, opts.timeoutMs ?? 3000);
+        el.querySelector('.x').addEventListener('click', ()=>{ clearTimeout(t); el.remove(); });
+      }
+      function escapeHtml(str){
+        return String(str)
+          .replaceAll('&','&amp;')
+          .replaceAll('<','&lt;')
+          .replaceAll('>','&gt;')
+          .replaceAll('"','&quot;')
+          .replaceAll("'","&#039;");
+      }
+
+      function parseAmount(raw){
+        if (raw === null || raw === undefined) return NaN;
+        let s = String(raw).trim();
+        if (!s) return NaN;
+        s = s.replace(/[\s\u00A0]/g, '');
+        const isParens = /^\(.*\)$/.test(s);
+        if (isParens) s = s.slice(1, -1);
+        s = s.replace(/[₹$€£,]/g, '');
+        s = s.replace(/(cr|dr)$/i,'');
+        const n = Number(s);
+        if (!Number.isFinite(n)) return NaN;
+        return isParens ? -n : n;
+      }
+
+      function toISODate(raw){
+        if (raw === null || raw === undefined) return null;
+        const s = String(raw).trim();
+        if (!s) return null;
+
+        // Already ISO-ish
+        const iso = s.match(/^(\d{4})[-\/](\d{2})[-\/](\d{2})/);
+        if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+
+        // DD-MM-YYYY or DD/MM/YYYY
+        const dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+        if (dmy){
+          const dd = String(dmy[1]).padStart(2,'0');
+          const mm = String(dmy[2]).padStart(2,'0');
+          const yyyy = dmy[3];
+          // Heuristic: if mm>12 swap (MM/DD/YYYY)
+          const m = Number(mm), d = Number(dd);
+          if (m > 12 && d <= 12){
+            return `${yyyy}-${dd}-${mm}`;
+          }
+          return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Fallback to Date parsing
+        const dt = new Date(s);
+        if (!Number.isNaN(dt.valueOf())){
+          const yyyy = dt.getFullYear();
+          const mm = String(dt.getMonth()+1).padStart(2,'0');
+          const dd = String(dt.getDate()).padStart(2,'0');
+          return `${yyyy}-${mm}-${dd}`;
+        }
+        return null;
+      }
+
+      function fmtDateDisplay(iso){
+        if (!iso) return '—';
+        const dt = new Date(iso + 'T00:00:00');
+        if (Number.isNaN(dt.valueOf())) return iso;
+        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        return `${String(dt.getDate()).padStart(2,'0')} ${months[dt.getMonth()]} ${dt.getFullYear()}`;
+      }
+
+      // ---------- CSV column detection (exact) ----------
+      function detectColumns(headers) {
+        const dateAliases   = ['date', 'trans date', 'transaction date', 'value date', 'posted'];
+        const descAliases   = ['description', 'narration', 'particulars', 'remarks', 'memo', 'payee', 'details'];
+        const amountAliases = ['amount', 'debit/credit', 'net amount', 'value', 'credit/debit', 'inflow/outflow', 'transaction amount'];
+
+        const lower = headers.map(h => h.toLowerCase().trim());
+        const find  = aliases => {
+          for (const a of aliases) {
+            const i = lower.findIndex(h => h.includes(a));
+            if (i !== -1) return headers[i];
+          }
+          return null;
+        };
+        return {
+          date:   find(dateAliases)   || headers[0],
+          desc:   find(descAliases)   || headers[1],
+          amount: find(amountAliases) || headers[2],
+        };
+      }
+
+      // ---------- Tier 1 regex engine (exact behavior) ----------
+      function applyRegexRules(description, amount) {
+        const desc = String(description ?? '').toLowerCase().trim();
+        for (const rule of RULES) {
+          const regex = new RegExp(rule.pattern, 'i');
+          if (regex.test(desc)) {
+            return { category: rule.category, confidence: rule.confidence, source: 'REGEX' };
+          }
+        }
+        return { category: amount >= 0 ? 'Other Income' : 'Other Expense', confidence: 0.4, source: 'REGEX_FALLBACK' };
+      }
+
+      // ---------- KPI computation (exact) ----------
+      function computeKPIs(transactions) {
+        const operating = transactions.filter(t => {
+          const cat = CATEGORY_MAP[t.category];
+          return cat && !cat.excludePL;
+        });
+
+        const inflows  = operating.filter(t => t.amount > 0);
+        const outflows = operating.filter(t => t.amount < 0);
+
+        const totalRevenue  = inflows.reduce((s, t) => s + t.amount, 0);
+        const totalExpenses = outflows.reduce((s, t) => s + Math.abs(t.amount), 0);
+        const cogs = operating
+          .filter(t => t.category === "Cost of Goods Sold (COGS)")
+          .reduce((s, t) => s + Math.abs(t.amount), 0);
+
+        const grossProfit   = totalRevenue - cogs;
+        const grossMarginPct = totalRevenue > 0 ? (grossProfit / totalRevenue) * 100 : 0;
+        const netProfit      = totalRevenue - totalExpenses;
+        const netMarginPct   = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+        const byMonth = {};
+        operating.forEach(t => {
+          const m = t.date.slice(0, 7);
+          if (!byMonth[m]) byMonth[m] = { revenue: 0, expenses: 0 };
+          if (t.amount > 0) byMonth[m].revenue += t.amount;
+          else byMonth[m].expenses += Math.abs(t.amount);
+        });
+        const months = Object.keys(byMonth).sort();
+        const avgMonthlyExpenses = months.length > 0
+          ? months.reduce((s, m) => s + byMonth[m].expenses, 0) / months.length : 0;
+
+        let momGrowth = null;
+        if (months.length >= 2) {
+          const lastRev = byMonth[months[months.length - 1]].revenue;
+          const prevRev = byMonth[months[months.length - 2]].revenue;
+          if (prevRev > 0) momGrowth = ((lastRev - prevRev) / prevRev) * 100;
+        }
+
+        const expByCategory = {};
+        outflows.forEach(t => {
+          expByCategory[t.category] = (expByCategory[t.category] || 0) + Math.abs(t.amount);
+        });
+        const topExpCat = Object.entries(expByCategory).sort((a, b) => b[1] - a[1])[0];
+
+        const expBreakdown = Object.entries(expByCategory)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([cat, amt]) => ({ category: cat, amount: amt, color: CATEGORY_MAP[cat]?.color || '#888' }));
+
+        const needsReview = transactions.filter(t => t.source === 'MANUAL_NEEDED').length;
+
+        return {
+          totalRevenue, totalExpenses, grossProfit, grossMarginPct,
+          netProfit, netMarginPct, avgMonthlyExpenses, momGrowth,
+          topExpCat: topExpCat ? { name: topExpCat[0], amount: topExpCat[1] } : null,
+          expBreakdown, needsReview, byMonth
+        };
+      }
+
+      // ---------- Rendering ----------
+      const kpiModel = [
+        { key: 'totalRevenue', label: 'Total Revenue', fmt: v => formatCurrency(v), tone: v => 'positive' },
+        { key: 'totalExpenses', label: 'Total Expenses', fmt: v => formatCurrency(v), tone: v => 'negative' },
+        { key: 'netProfit', label: 'Net Profit / Loss', fmt: v => formatCurrency(v), tone: v => v >= 0 ? 'positive' : 'negative' },
+        { key: 'grossMarginPct', label: 'Gross Margin %', fmt: v => formatPct(v), tone: v => v >= 0 ? 'positive' : 'negative', isPct:true },
+        { key: 'avgMonthlyExpenses', label: 'Burn Rate (avg monthly)', fmt: v => formatCurrency(v), tone: _ => 'negative' },
+        { key: 'runway', label: 'Runway (months)', fmt: v => (v === null ? '—' : v.toFixed(1)), tone: v => (v !== null && v >= 6 ? 'positive' : 'negative') },
+        { key: 'topExpense', label: 'Top Expense Category', fmt: v => v ? `${v.name}` : '—', tone: _ => '' },
+        { key: 'momGrowth', label: 'MoM Growth %', fmt: v => (v === null ? '—' : formatPct(v)), tone: v => (v === null ? '' : (v >= 0 ? 'positive' : 'negative')), isPct:true },
+        { key: 'needsReview', label: 'Unreviewed Count', fmt: v => String(v), tone: v => (v > 0 ? 'negative' : 'positive') },
+      ];
+
+      const kpiPrev = new Map(); // key -> last value (number or string)
+
+      function animateNumber(el, from, to, opts={}){
+        const start = performance.now();
+        const dur = opts.durationMs ?? 400;
+        const isPct = !!opts.isPct;
+        const isInt = !!opts.isInt;
+        function step(ts){
+          const t = Math.min(1, (ts - start) / dur);
+          const ease = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+          const v = from + (to - from)*ease;
+          if (isPct) el.textContent = `${v.toFixed(1)}%`;
+          else if (isInt) el.textContent = `${Math.round(v)}`;
+          else el.textContent = formatCurrency(v);
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function renderKPIs(){
+        const kpis = computeKPIs(state.transactions);
+        const runway = (state.openingBalance > 0 && kpis.avgMonthlyExpenses > 0)
+          ? (state.openingBalance / kpis.avgMonthlyExpenses)
+          : null;
+
+        const modelValues = {
+          totalRevenue: kpis.totalRevenue,
+          totalExpenses: kpis.totalExpenses,
+          netProfit: kpis.netProfit,
+          grossMarginPct: kpis.grossMarginPct,
+          avgMonthlyExpenses: kpis.avgMonthlyExpenses,
+          runway,
+          topExpense: kpis.topExpCat,
+          momGrowth: kpis.momGrowth,
+          needsReview: kpis.needsReview,
+        };
+
+        const wrap = $('#kpiCards');
+        if (!wrap.dataset.built){
+          wrap.innerHTML = '';
+          for (const row of kpiModel){
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+              <div class="label">
+                <span>${escapeHtml(row.label)}</span>
+                <span class="badge" id="kpi-b-${row.key}" style="display:none;"></span>
+              </div>
+              <div class="value" id="kpi-${row.key}">—</div>
+              ${row.key === 'topExpense' ? `<div class="muted" id="kpi-topExpense-amt" style="margin-top:6px;"></div>` : ''}
+              ${row.key === 'needsReview' ? `<div class="muted" style="margin-top:6px;">Rows tagged as MANUAL_NEEDED</div>` : ''}
+              ${row.key === 'avgMonthlyExpenses' ? `<div class="muted" style="margin-top:6px;">Based on months present in your CSV</div>` : ''}
+              ${row.key === 'grossMarginPct' ? `<div class="muted" style="margin-top:6px;">COGS drives margin; ensure COGS is categorized</div>` : ''}
+              ${row.key === 'totalRevenue' ? `<div class="muted" style="margin-top:6px;">Operating inflows (excludePL = false)</div>` : ''}
+              ${row.key === 'totalExpenses' ? `<div class="muted" style="margin-top:6px;">Operating outflows (excludePL = false)</div>` : ''}
+              ${row.key === 'netProfit' ? `<div class="muted" style="margin-top:6px;" id="kpi-netMargin"></div>` : ''}
+              ${row.key === 'momGrowth' ? `<div class="muted" style="margin-top:6px;">Last month vs previous (revenue)</div>` : ''}
+              ${row.key === 'runway' ? `<div class="muted" style="margin-top:6px;">Opening balance ÷ burn rate</div>` : ''}
+              ${row.key === 'topExpense' ? `<div class="mini-chart" id="miniChart"></div>` : ''}
+            `;
+            wrap.appendChild(card);
+          }
+          wrap.dataset.built = '1';
+        }
+
+        // Needs review badge at KPI head
+        const headBadge = $('#needsReviewBadge');
+        if (kpis.needsReview > 0){
+          headBadge.style.display = '';
+          headBadge.textContent = `${kpis.needsReview} review`;
+        } else {
+          headBadge.style.display = 'none';
+        }
+
+        // Net margin is derived but not part of model
+        const netMarginEl = $('#kpi-netMargin');
+        if (netMarginEl){
+          netMarginEl.textContent = `Net margin: ${formatPct(kpis.netMarginPct)}`;
+        }
+
+        // Update KPI values (animated where numeric)
+        for (const row of kpiModel){
+          const el = $(`#kpi-${row.key}`);
+          const v = modelValues[row.key];
+          if (!el) continue;
+
+          // Tone classes
+          el.classList.remove('positive','negative');
+          const tone = row.tone(v);
+          if (tone) el.classList.add(tone);
+
+          if (row.key === 'topExpense'){
+            el.textContent = v ? v.name : '—';
+            const amtEl = $('#kpi-topExpense-amt');
+            if (amtEl) amtEl.textContent = v ? `Amount: ${formatCurrency(v.amount)}` : '';
+            continue;
+          }
+
+          const prev = kpiPrev.get(row.key);
+          if (typeof v === 'number' && Number.isFinite(v)){
+            if (typeof prev === 'number' && Number.isFinite(prev)){
+              animateNumber(el, prev, v, { durationMs: 400, isPct: row.isPct, isInt: row.key === 'needsReview' });
+            } else {
+              el.textContent = row.isPct ? `${v.toFixed(1)}%` : (row.key === 'needsReview' ? `${Math.round(v)}` : formatCurrency(v));
+            }
+            kpiPrev.set(row.key, v);
+          } else {
+            el.textContent = row.fmt(v);
+            kpiPrev.set(row.key, v);
+          }
+        }
+
+        // Mini chart (top 5 expenses)
+        const chart = $('#miniChart');
+        if (chart){
+          chart.innerHTML = '';
+          const items = kpis.expBreakdown || [];
+          const max = items.reduce((m, it)=>Math.max(m, it.amount), 0) || 0;
+          if (items.length === 0){
+            const empty = document.createElement('div');
+            empty.className = 'muted';
+            empty.textContent = 'Expense breakdown will appear after expenses are present.';
+            chart.appendChild(empty);
+          } else {
+            for (const it of items){
+              const row = document.createElement('div');
+              row.innerHTML = `
+                <div class="name"><span>${escapeHtml(it.category)}</span><span>${formatCurrencyNoSign(it.amount)}</span></div>
+                <div class="bar">
+                  <div class="track"><div class="fill"></div></div>
+                  <div class="amt">${formatCurrencyNoSign(it.amount)}</div>
+                </div>
+              `;
+              const fill = row.querySelector('.fill');
+              const pct = max > 0 ? (it.amount / max) * 100 : 0;
+              fill.style.width = `${pct.toFixed(1)}%`;
+              fill.style.background = it.color;
+              chart.appendChild(row);
+            }
+          }
+        }
+      }
+
+      function confClass(c){
+        const p = Math.round(clamp01(c) * 100);
+        if (p >= 90) return 'high';
+        if (p >= 75) return 'med';
+        return 'low';
+      }
+      function sourceTagClass(s){
+        if (s === 'REGEX') return 'regex';
+        if (s === 'REGEX_FALLBACK') return 'regex';
+        if (s === 'AI') return 'ai';
+        if (s === 'MANUAL') return 'manual';
+        if (s === 'MANUAL_NEEDED') return 'review';
+        return '';
+      }
+      function sourceLabel(s){
+        if (s === 'REGEX_FALLBACK') return 'REGEX';
+        if (s === 'MANUAL_NEEDED') return 'MANUAL_NEEDED';
+        return s;
+      }
+
+      function applyFiltersAndSort(list){
+        const f = state.filters;
+        let out = list.slice();
+
+        if (f.search.trim()){
+          const q = f.search.trim().toLowerCase();
+          out = out.filter(t => (t.description || '').toLowerCase().includes(q));
+        }
+        if (f.flowType !== 'all'){
+          out = out.filter(t => f.flowType === 'inflow' ? t.amount > 0 : t.amount < 0);
+        }
+        if (f.source !== 'all'){
+          out = out.filter(t => {
+            if (f.source === 'review') return t.source === 'MANUAL_NEEDED';
+            if (f.source === 'regex') return t.source === 'REGEX' || t.source === 'REGEX_FALLBACK';
+            if (f.source === 'ai') return t.source === 'AI';
+            if (f.source === 'manual') return t.source === 'MANUAL';
+            return true;
+          });
+        }
+
+        const cf = $('#confFilter')?.value ?? 'all';
+        if (cf !== 'all'){
+          out = out.filter(t => {
+            const p = Math.round(clamp01(t.confidence) * 100);
+            if (cf === 'review') return p < 75;
+            if (cf === 'high') return p >= 90;
+            if (cf === 'mid') return p >= 75 && p < 90;
+            if (cf === 'low') return p < 75;
+            return true;
+          });
+        }
+
+        const dir = f.sortDir === 'asc' ? 1 : -1;
+        const col = f.sortCol;
+        out.sort((a,b)=>{
+          let av, bv;
+          if (col === 'date'){
+            av = a.date || ''; bv = b.date || '';
+            return av.localeCompare(bv) * dir;
+          }
+          if (col === 'description'){
+            av = (a.description || '').toLowerCase();
+            bv = (b.description || '').toLowerCase();
+            return av.localeCompare(bv) * dir;
+          }
+          if (col === 'amount' || col === 'confidence' || col === 'id'){
+            av = a[col]; bv = b[col];
+            return (av - bv) * dir;
+          }
+          if (col === 'category' || col === 'source'){
+            av = String(a[col] || '');
+            bv = String(b[col] || '');
+            return av.localeCompare(bv) * dir;
+          }
+          return 0;
+        });
+        return out;
+      }
+
+      function renderTable(){
+        const tbody = $('#tbody');
+        const list = applyFiltersAndSort(state.transactions);
+        tbody.innerHTML = '';
+
+        if (state.transactions.length === 0){
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="empty" colspan="8">Upload a CSV to begin.</td>`;
+          tbody.appendChild(tr);
+          return;
+        }
+        if (list.length === 0){
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="empty" colspan="8">No transactions match your filters.</td>`;
+          tbody.appendChild(tr);
+          return;
+        }
+
+        const maxDelay = 500;
+        for (let i=0;i<list.length;i++){
+          const t = list[i];
+          const tr = document.createElement('tr');
+          const needsReview = t.source === 'MANUAL_NEEDED';
+          const manualOver = t.source === 'MANUAL';
+          if (needsReview) tr.classList.add('needs-review');
+          if (manualOver) tr.classList.add('manual-overridden');
+          if (t._aiProcessing) tr.classList.add('ai-processing');
+
+          tr.classList.add('cascade');
+          const delay = Math.min(maxDelay, i*10);
+          tr.style.animationDelay = `${delay}ms`;
+
+          const confPct = Math.round(clamp01(t.confidence) * 100);
+          const confC = confClass(t.confidence);
+          const sClass = sourceTagClass(t.source);
+          const amtClass = t.amount >= 0 ? 'positive' : 'negative';
+          const catMeta = CATEGORY_MAP[t.category];
+          const color = catMeta?.color || '#6b7280';
+
+          const desc = t.description || '';
+          const descShort = desc.length > 45 ? desc.slice(0, 45) + '…' : desc;
+
+          const canEdit = (t.source === 'AI' || t.source === 'MANUAL');
+
+          tr.innerHTML = `
+            <td class="num" style="width:52px;">${t.id + 1}</td>
+            <td style="width:140px;">${escapeHtml(fmtDateDisplay(t.date))}</td>
+            <td class="desc" title="${escapeHtml(desc)}"><span class="tip">${escapeHtml(descShort)}</span></td>
+            <td class="amount num ${amtClass}" style="width:120px;">${escapeHtml(formatCurrency(t.amount))}</td>
+            <td style="width:260px;">
+              <select class="pill-select" data-id="${t.id}" aria-label="Category select" style="border-color:${color}55; box-shadow:0 0 0 2px ${color}12; background: rgba(15,22,41,.85);">
+                ${CATEGORY_LIST.map(c => `<option value="${escapeHtml(c)}" ${c===t.category?'selected':''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </td>
+            <td style="width:120px;"><span class="conf ${confC}">${confPct}%</span></td>
+            <td style="width:120px;"><span class="tag ${sClass}">${escapeHtml(sourceLabel(t.source))}</span></td>
+            <td style="width:64px;">
+              ${canEdit ? `<button class="icon-btn" data-action="edit" data-id="${t.id}" title="Edit">✎</button>` : `<span class="muted">—</span>`}
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+        // Bind select changes
+        $$('.pill-select', tbody).forEach(sel=>{
+          sel.addEventListener('change', (e)=>{
+            const id = Number(e.currentTarget.dataset.id);
+            const t = state.transactions.find(x => x.id === id);
+            if (!t) return;
+            const newCat = e.currentTarget.value;
+            const prevSource = t.source;
+            t.category = newCat;
+            if (prevSource === 'MANUAL_NEEDED' || prevSource === 'AI' || prevSource === 'REGEX' || prevSource === 'REGEX_FALLBACK'){
+              t.source = 'MANUAL';
+              t.confidence = 1.0;
+            } else {
+              t.source = 'MANUAL';
+              t.confidence = 1.0;
+            }
+            renderKPIs();
+            renderTable();
+          });
+        });
+
+        // Bind edit actions
+        $$('button[data-action="edit"]', tbody).forEach(btn=>{
+          btn.addEventListener('click', ()=>{
+            const id = Number(btn.dataset.id);
+            openEditModal(id);
+          });
+        });
+      }
+
+      function updateSortIndicators(){
+        const cols = ['id','date','description','amount','category','confidence','source'];
+        for (const c of cols){
+          const el = $(`#sort-${c}`);
+          if (!el) continue;
+          el.textContent = (state.filters.sortCol === c) ? (state.filters.sortDir === 'asc' ? '▲' : '▼') : '';
+        }
+      }
+
+      // ---------- Groq AI batching ----------
+      const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+      const GROQ_MODEL = 'llama3-70b-8192';
+      const GROQ_SYSTEM_PROMPT =
+`You are a financial transaction categorizer for startups. You will receive a JSON array of transactions and must categorize each one.
+
+Available categories (use ONLY these exact names):
+Product / Service Revenue, Accounts Receivable Receipt, Investor Funding / Equity, Loan / Debt Proceeds, Grant / Subsidy Received, Refund Received, Interest / Investment Income, Other Income, Salaries & Payroll, Rent & Office Space, Software & SaaS Subscriptions, Internet & Utilities, Insurance, Loan EMI / Debt Repayment, Cost of Goods Sold (COGS), Marketing & Advertising, Contractor & Freelancer, Travel & Accommodation, Professional & Legal Fees, Taxes & Government Dues, Equipment & Hardware, Food, Meals & Entertainment, Accounts Payable Payment, Security Deposit, Inter-Account Transfer, Advance / Prepayment to Vendor, Other Expense
+
+Rules:
+- Positive amounts are inflows (revenue, receipts, funding)
+- Negative amounts are outflows (expenses, payments)
+- Return ONLY a JSON array, no explanation, no markdown, no extra text
+- Each item: {"id": <original id>, "category": "<exact category name>", "confidence": <0.0-1.0>}
+- confidence reflects how certain you are based on the description`;
+
+      function setProcessing(isOn, text=null, progress=null){
+        state.isProcessing = isOn;
+        const dot = $('#procDot');
+        const t = $('#procText');
+        const bar = $('#procBar');
+        if (isOn){
+          dot.classList.add('processing');
+          t.textContent = text ?? 'Processing…';
+        } else {
+          dot.classList.remove('processing');
+          t.textContent = 'Idle';
+        }
+        if (typeof progress === 'number'){
+          state.processingProgress = progress;
+          bar.style.width = `${Math.max(0, Math.min(100, progress)).toFixed(0)}%`;
+        } else if (!isOn) {
+          state.processingProgress = 0;
+          bar.style.width = '0%';
+        }
+      }
+
+      function showGroqBanner(show){
+        const el = $('#groqBanner');
+        el.style.display = show ? 'flex' : 'none';
+      }
+
+      async function groqCategorizeBatch(batch, attempt=0){
+        const body = {
+          model: GROQ_MODEL,
+          messages: [
+            { role: 'system', content: GROQ_SYSTEM_PROMPT },
+            { role: 'user', content: JSON.stringify(batch.map(t => ({ id: t.id, description: t.description, amount: t.amount }))) }
+          ],
+          temperature: 0.1
+        };
+
+        try{
+          const res = await fetch(GROQ_ENDPOINT, {
+            method:'POST',
+            headers:{
+              'Content-Type':'application/json',
+              'Authorization': `Bearer ${state.groqApiKey}`
+            },
+            body: JSON.stringify(body)
+          });
+
+          if (res.status === 429){
+            if (attempt < 3){
+              await new Promise(r => setTimeout(r, 2000));
+              return groqCategorizeBatch(batch, attempt+1);
+            }
+            throw new Error('Rate limited (429).');
+          }
+          if (!res.ok){
+            const txt = await res.text().catch(()=> '');
+            throw new Error(`HTTP ${res.status} ${res.statusText}${txt ? ` — ${txt.slice(0,180)}` : ''}`);
+          }
+
+          const data = await res.json();
+          const content = data?.choices?.[0]?.message?.content ?? '';
+          const trimmed = String(content).trim();
+          let arr = null;
+          try{
+            arr = JSON.parse(trimmed);
+          } catch {
+            // Some models may return extra whitespace; try to find JSON array region.
+            const start = trimmed.indexOf('[');
+            const end = trimmed.lastIndexOf(']');
+            if (start !== -1 && end !== -1 && end > start){
+              arr = JSON.parse(trimmed.slice(start, end+1));
+            } else {
+              throw new Error('Invalid JSON response from Groq.');
+            }
+          }
+          if (!Array.isArray(arr)) throw new Error('Groq response is not an array.');
+          return arr;
+        } catch (err){
+          throw err;
+        }
+      }
+
+      async function runGroqPipelineIfNeeded(){
+        const aiCandidates = state.transactions.filter(t => t.source === 'REGEX' || t.source === 'REGEX_FALLBACK')
+          .filter(t => t.confidence < 0.80);
+
+        if (aiCandidates.length === 0){
+          toast('success', '✓ All transactions categorized by rules — no AI needed');
+          setProcessing(false);
+          return;
+        }
+
+        if (!state.groqApiKey){
+          showGroqBanner(true);
+          toast('warn', `⚠ ${aiCandidates.length} transactions need AI (add Groq key) or manual review`);
+          // Mark as manual needed directly since AI cannot run
+          for (const t of aiCandidates){
+            t.source = 'MANUAL_NEEDED';
+            t.confidence = Math.min(t.confidence, 0.74);
+          }
+          renderKPIs();
+          renderTable();
+          setProcessing(false);
+          return;
+        }
+        showGroqBanner(false);
+
+        // Stream batches: up to 20 per call
+        const total = aiCandidates.length;
+        let done = 0;
+        setProcessing(true, `🔄 AI analyzing ${total} transactions…`, 0);
+
+        const batches = [];
+        for (let i=0;i<aiCandidates.length;i+=20){
+          batches.push(aiCandidates.slice(i, i+20));
+        }
+
+        for (let bi=0; bi<batches.length; bi++){
+          const batch = batches[bi];
+          batch.forEach(t => t._aiProcessing = true);
+          renderTable();
+
+          let resArr = null;
+          try{
+            resArr = await groqCategorizeBatch(batch);
+          } catch (err){
+            toast('error', `✗ Groq API error: ${err?.message || err}`);
+            // Keep original Tier 1 results, but if low confidence, send to manual review
+            for (const t of batch){
+              t._aiProcessing = false;
+              if (t.confidence < 0.75){
+                t.source = 'MANUAL_NEEDED';
+              } else {
+                // stay with regex fallback/match
+                if (t.source === 'REGEX_FALLBACK') t.source = 'REGEX';
+              }
+            }
+            done += batch.length;
+            setProcessing(true, `🔄 AI analyzing ${Math.max(0, total-done)} transactions…`, (done/total)*100);
+            renderKPIs();
+            renderTable();
+            continue;
+          }
+
+          const byId = new Map();
+          for (const it of resArr){
+            if (it && typeof it.id === 'number') byId.set(it.id, it);
+          }
+          let aiCount = 0;
+          let needCount = 0;
+
+          for (const t of batch){
+            t._aiProcessing = false;
+            const r = byId.get(t.id);
+            if (!r){
+              t.source = 'MANUAL_NEEDED';
+              t.confidence = Math.min(t.confidence, 0.74);
+              needCount++;
+              continue;
+            }
+            const cat = String(r.category || '').trim();
+            const conf = clamp01(Number(r.confidence));
+            t.groqCategory = cat || null;
+
+            if (cat && CATEGORY_MAP[cat]){
+              t.category = cat;
+            }
+            t.confidence = Number.isFinite(conf) ? conf : Math.min(t.confidence, 0.74);
+
+            if (t.confidence >= 0.75){
+              t.source = 'AI';
+              aiCount++;
+            } else {
+              t.source = 'MANUAL_NEEDED';
+              needCount++;
+            }
+          }
+
+          done += batch.length;
+          const progress = (done/total)*100;
+          setProcessing(true, `🔄 AI analyzing ${Math.max(0, total-done)} transactions…`, progress);
+          renderKPIs();
+          renderTable();
+
+          if (aiCount > 0) toast('info', `🤖 Groq categorized ${aiCount} transactions`);
+          if (needCount > 0) toast('warn', `⚠ ${needCount} transactions need manual review`);
+        }
+
+        setProcessing(false);
+      }
+
+      // ---------- Parsing + pipeline ----------
+      let lastCsvParse = null; // { headers, rows }
+      let pendingMapping = null; // { headers, rows }
+
+      async function parseSpreadsheetFile(file){
+        const name = String(file?.name || '').toLowerCase();
+        const isExcel = name.endsWith('.xls') || name.endsWith('.xlsx');
+        if (!isExcel){
+          parseCsvFile(file);
+          return;
+        }
+        setProcessing(true, 'Parsing Excel…', 0);
+        const XLSX = window.XLSX;
+        if (!XLSX){
+          setProcessing(false);
+          toast('error', 'Excel import failed: SheetJS did not load (check network).');
+          return;
+        }
+
+        try{
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheetName = wb.SheetNames?.[0];
+          if (!sheetName){
+            setProcessing(false);
+            toast('warn', 'No worksheets found in this Excel file.');
+            return;
+          }
+          const ws = wb.Sheets[sheetName];
+          // Convert sheet to JSON rows using first row as header
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+          if (!rows.length){
+            setProcessing(false);
+            state.transactions = [];
+            renderKPIs();
+            renderTable();
+            toast('warn', 'No transactions found — check your file format');
+            return;
+          }
+          const headers = Object.keys(rows[0] || {});
+          lastCsvParse = { headers, rows };
+          ingestRowsWithAutoDetection(headers, rows);
+        } catch (err){
+          setProcessing(false);
+          toast('error', `Excel import error: ${err?.message || err}`);
+        }
+      }
+
+      function parseCsvFile(file){
+        if (!window.Papa){
+          toast('error', 'Papa Parse failed to load (check network).');
+          return;
+        }
+        setProcessing(true, 'Parsing CSV…', 0);
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          dynamicTyping: false,
+          complete: (results) => {
+            const rows = results?.data || [];
+            const headers = results?.meta?.fields || [];
+            if (!rows.length || !headers.length){
+              setProcessing(false);
+              state.transactions = [];
+              renderKPIs();
+              renderTable();
+              toast('warn', 'No transactions found — check your file format');
+              return;
+            }
+            lastCsvParse = { headers, rows };
+            ingestRowsWithAutoDetection(headers, rows);
+          },
+          error: (err) => {
+            setProcessing(false);
+            toast('error', `CSV parse error: ${err?.message || err}`);
+          }
+        });
+      }
+
+      function ingestRowsWithAutoDetection(headers, rows){
+        const mapping = detectColumns(headers);
+        const preview = rows.slice(0, Math.min(30, rows.length));
+        const parsedPreview = preview.map(r => parseAmount(r[mapping.amount]));
+        const ok = parsedPreview.filter(n => Number.isFinite(n)).length;
+        if (ok < Math.min(5, preview.length)){
+          pendingMapping = { headers, rows, detected: mapping };
+          openMappingModal(headers, mapping);
+          setProcessing(false);
+          return;
+        }
+        ingestRows(headers, rows, mapping);
+      }
+
+      function ingestRows(headers, rows, mapping){
+        setProcessing(true, 'Applying regex engine…', 10);
+        const txs = [];
+        for (let i=0;i<rows.length;i++){
+          const r = rows[i];
+          const iso = toISODate(r[mapping.date]);
+          const desc = String(r[mapping.desc] ?? '').trim();
+          const amt = parseAmount(r[mapping.amount]);
+          if (!iso || !desc || !Number.isFinite(amt)) continue;
+
+          const tier1 = applyRegexRules(desc, amt);
+          const t = {
+            id: txs.length,
+            date: iso,
+            description: desc,
+            amount: amt,
+            category: tier1.category,
+            confidence: tier1.confidence,
+            source: tier1.source === 'REGEX_FALLBACK' ? 'REGEX' : tier1.source,
+            originalCategory: tier1.category,
+            groqCategory: null
+          };
+          // Preserve fallback info for later decisions
+          if (tier1.source === 'REGEX_FALLBACK') t.source = 'REGEX_FALLBACK';
+          txs.push(t);
+        }
+
+        state.transactions = txs;
+        updateSortIndicators();
+        renderKPIs();
+        renderTable();
+
+        setProcessing(true, 'Queued for AI batching…', 20);
+        toast('success', `✓ ${txs.length} transactions loaded`);
+
+        // Kick off AI in next tick to let UI paint
+        setTimeout(async ()=>{
+          try{
+            await runGroqPipelineIfNeeded();
+          } finally {
+            renderKPIs();
+            renderTable();
+          }
+        }, 60);
+      }
+
+      // ---------- Edit modal ----------
+      let editingId = null;
+      function openEditModal(id){
+        const t = state.transactions.find(x => x.id === id);
+        if (!t) return;
+        editingId = id;
+        $('#editDesc').value = t.description || '';
+        $('#editAmt').value = String(t.amount ?? '');
+        $('#editDate').value = t.date || '';
+        $('#editMeta').textContent = `Row #${t.id + 1} • Source: ${t.source} • Confidence: ${Math.round(clamp01(t.confidence)*100)}%`;
+        $('#editModalBackdrop').style.display = 'flex';
+      }
+      function closeEditModal(){
+        editingId = null;
+        $('#editModalBackdrop').style.display = 'none';
+      }
+
+      async function rerunPipelineForOne(t){
+        const tier1 = applyRegexRules(t.description, t.amount);
+        t.originalCategory = tier1.category;
+        t.category = tier1.category;
+        t.confidence = tier1.confidence;
+        t.source = tier1.source === 'REGEX_FALLBACK' ? 'REGEX_FALLBACK' : tier1.source;
+        t.groqCategory = null;
+
+        if (t.confidence >= 0.80){
+          t.source = 'REGEX';
+          renderKPIs(); renderTable();
+          toast('info', 'Regex categorized this transaction with high confidence');
+          return;
+        }
+
+        if (!state.groqApiKey){
+          showGroqBanner(true);
+          t.source = 'MANUAL_NEEDED';
+          t.confidence = Math.min(t.confidence, 0.74);
+          renderKPIs(); renderTable();
+          toast('warn', 'Missing Groq key — marked as manual review');
+          return;
+        }
+
+        setProcessing(true, '🔄 AI analyzing 1 transaction…', 50);
+        t._aiProcessing = true;
+        renderTable();
+        try{
+          const arr = await groqCategorizeBatch([t]);
+          const r = arr?.[0];
+          if (r && String(r.category||'').trim() && CATEGORY_MAP[String(r.category).trim()]){
+            t.category = String(r.category).trim();
+          }
+          t.confidence = clamp01(Number(r?.confidence));
+          t.groqCategory = String(r?.category || '').trim() || null;
+          if (t.confidence >= 0.75){
+            t.source = 'AI';
+            toast('info', '🤖 AI categorized this transaction');
+          } else {
+            t.source = 'MANUAL_NEEDED';
+            toast('warn', '⚠ This transaction needs manual review');
+          }
+        } catch (err){
+          toast('error', `✗ Groq API error: ${err?.message || err}`);
+          t.source = 'MANUAL_NEEDED';
+          t.confidence = Math.min(t.confidence, 0.74);
+        } finally {
+          t._aiProcessing = false;
+          setProcessing(false);
+          renderKPIs(); renderTable();
+        }
+      }
+
+      // ---------- Mapping modal ----------
+      function openMappingModal(headers, detected){
+        const bd = $('#mapModalBackdrop');
+        const setOpts = (sel, chosen) => {
+          const el = $(sel);
+          el.innerHTML = headers.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('');
+          if (chosen && headers.includes(chosen)) el.value = chosen;
+        };
+        setOpts('#mapDate', detected.date);
+        setOpts('#mapDesc', detected.desc);
+        setOpts('#mapAmount', detected.amount);
+        bd.style.display = 'flex';
+      }
+      function closeMappingModal(){
+        $('#mapModalBackdrop').style.display = 'none';
+      }
+
+      // ---------- Export ----------
+      async function exportExcel(){
+        if (!state.transactions.length){
+          toast('warn', 'No data to export.');
+          return;
+        }
+        const XLSX = window.XLSX;
+        if (!XLSX){
+          toast('error', 'Export failed: SheetJS did not load (check network).');
+          return;
+        }
+
+        const kpis = computeKPIs(state.transactions);
+        const runway = (state.openingBalance > 0 && kpis.avgMonthlyExpenses > 0)
+          ? (state.openingBalance / kpis.avgMonthlyExpenses)
+          : null;
+
+        const txRows = state.transactions.map(t => ({
+          Date: t.date,
+          Description: t.description,
+          Amount: t.amount,
+          Category: t.category,
+          Confidence: Math.round(clamp01(t.confidence)*100) + '%',
+          Source: t.source,
+        }));
+
+        const kpiRows = [
+          ['Total Revenue', kpis.totalRevenue],
+          ['Total Expenses', kpis.totalExpenses],
+          ['Gross Profit', kpis.grossProfit],
+          ['Gross Margin %', kpis.grossMarginPct],
+          ['Net Profit / Loss', kpis.netProfit],
+          ['Net Margin %', kpis.netMarginPct],
+          ['Burn Rate (avg monthly expenses)', kpis.avgMonthlyExpenses],
+          ['Opening Balance', state.openingBalance],
+          ['Runway (months)', runway ?? '—'],
+          ['Top Expense Category', kpis.topExpCat ? kpis.topExpCat.name : '—'],
+          ['Top Expense Amount', kpis.topExpCat ? kpis.topExpCat.amount : '—'],
+          ['MoM Growth %', kpis.momGrowth ?? '—'],
+          ['Unreviewed Count', kpis.needsReview],
+        ].map(([k,v]) => ({ KPI: k, Value: v }));
+
+        const wb = XLSX.utils.book_new();
+        const ws1 = XLSX.utils.json_to_sheet(txRows);
+        const ws2 = XLSX.utils.json_to_sheet(kpiRows);
+        XLSX.utils.book_append_sheet(wb, ws1, 'Transactions');
+        XLSX.utils.book_append_sheet(wb, ws2, 'KPI Summary');
+        XLSX.writeFile(wb, `LedgerLens_${new Date().toISOString().slice(0,10)}.xlsx`);
+        toast('success', '✓ Exported Excel workbook');
+      }
+
+      // ---------- Events + init ----------
+      function loadPersisted(){
+        try{
+          const k = localStorage.getItem('ledgerlens_groq_key') || '';
+          state.groqApiKey = k;
+          $('#groqKey').value = k;
+        } catch {}
+      }
+      function persistGroqKey(){
+        try{
+          localStorage.setItem('ledgerlens_groq_key', state.groqApiKey || '');
+        } catch {}
+      }
+
+      async function testGroqKey(){
+        const key = state.groqApiKey;
+        if (!key){
+          toast('warn', 'Add a Groq API key first.');
+          return;
+        }
+        setProcessing(true, 'Testing Groq key…', 30);
+        try{
+          const res = await fetch(GROQ_ENDPOINT, {
+            method:'POST',
+            headers:{
+              'Content-Type':'application/json',
+              'Authorization': `Bearer ${key}`
+            },
+            body: JSON.stringify({
+              model: GROQ_MODEL,
+              messages: [
+                { role: 'system', content: 'Return ONLY the word OK.' },
+                { role: 'user', content: 'OK' }
+              ],
+              temperature: 0
+            })
+          });
+          if (!res.ok){
+            const txt = await res.text().catch(()=> '');
+            toast('error', `✗ Groq key test failed: HTTP ${res.status}${txt ? ` — ${txt.slice(0,160)}` : ''}`);
+          } else {
+            toast('success', '✓ Groq key looks valid');
+          }
+        } catch (err){
+          toast('error', `✗ Groq key test error: ${err?.message || err}`);
+        } finally {
+          setProcessing(false);
+        }
+      }
+
+      function resetAll(){
+        state.transactions = [];
+        state.processingProgress = 0;
+        state.isProcessing = false;
+        state.filters.search = '';
+        state.filters.flowType = 'all';
+        state.filters.source = 'all';
+        state.filters.sortCol = 'date';
+        state.filters.sortDir = 'asc';
+        $('#searchInput').value = '';
+        $('#flowFilter').value = 'all';
+        $('#sourceFilter').value = 'all';
+        $('#confFilter').value = 'all';
+        setProcessing(false);
+        showGroqBanner(false);
+        renderKPIs();
+        renderTable();
+        toast('info', 'Session reset');
+      }
+
+      function init(){
+        loadPersisted();
+        renderKPIs();
+        updateSortIndicators();
+
+        const uploadZone = $('#uploadZone');
+        const fileInput = $('#fileInput');
+        uploadZone.addEventListener('click', ()=> fileInput.click());
+        uploadZone.addEventListener('keydown', (e)=>{ if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+        fileInput.addEventListener('change', (e)=>{
+          const f = e.target.files?.[0];
+          if (!f) return;
+          $('#uploadHint').textContent = `Loading: ${f.name}`;
+          parseSpreadsheetFile(f);
+        });
+        ['dragenter','dragover'].forEach(ev=>{
+          uploadZone.addEventListener(ev, (e)=>{
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+            $('#uploadHint').textContent = 'Drop to analyze';
+          });
+        });
+        ['dragleave','drop'].forEach(ev=>{
+          uploadZone.addEventListener(ev, (e)=>{
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            $('#uploadHint').textContent = 'Drag & drop CSV or click to browse';
+          });
+        });
+        uploadZone.addEventListener('drop', (e)=>{
+          const f = e.dataTransfer?.files?.[0];
+          if (!f) return;
+          $('#uploadHint').textContent = `Loading: ${f.name}`;
+          parseSpreadsheetFile(f);
+        });
+
+        $('#groqKey').addEventListener('input', (e)=>{
+          state.groqApiKey = e.target.value.trim();
+          persistGroqKey();
+          if (state.groqApiKey) showGroqBanner(false);
+        });
+        $('#testKeyBtn').addEventListener('click', testGroqKey);
+
+        $('#dismissBanner').addEventListener('click', ()=> showGroqBanner(false));
+
+        $('#openingBalance').addEventListener('input', (e)=>{
+          const n = parseAmount(e.target.value);
+          state.openingBalance = Number.isFinite(n) ? n : 0;
+          renderKPIs();
+        });
+
+        $('#searchInput').addEventListener('input', (e)=>{
+          state.filters.search = e.target.value;
+          renderTable();
+        });
+        $('#flowFilter').addEventListener('change', (e)=>{
+          state.filters.flowType = e.target.value;
+          renderTable();
+        });
+        $('#sourceFilter').addEventListener('change', (e)=>{
+          state.filters.source = e.target.value;
+          renderTable();
+        });
+        $('#confFilter').addEventListener('change', ()=> renderTable());
+
+        // Sorting
+        $$('thead th[data-col]').forEach(th=>{
+          th.addEventListener('click', ()=>{
+            const col = th.dataset.col;
+            if (!col) return;
+            if (state.filters.sortCol === col){
+              state.filters.sortDir = state.filters.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              state.filters.sortCol = col;
+              state.filters.sortDir = 'asc';
+            }
+            updateSortIndicators();
+            renderTable();
+          });
+        });
+
+        // Export + reset
+        $('#exportBtn').addEventListener('click', exportExcel);
+        $('#resetBtn').addEventListener('click', resetAll);
+
+        // Edit modal actions
+        $('#closeEditBtn').addEventListener('click', closeEditModal);
+        $('#editModalBackdrop').addEventListener('click', (e)=>{
+          if (e.target === $('#editModalBackdrop')) closeEditModal();
+        });
+        $('#saveEditBtn').addEventListener('click', async ()=>{
+          const t = state.transactions.find(x => x.id === editingId);
+          if (!t) return closeEditModal();
+          const newDesc = $('#editDesc').value.trim();
+          const newAmt = parseAmount($('#editAmt').value);
+          const newDate = $('#editDate').value.trim();
+          if (!newDesc || !Number.isFinite(newAmt) || !toISODate(newDate)){
+            toast('warn', 'Please enter a valid description, amount, and ISO date (YYYY-MM-DD).');
+            return;
+          }
+          t.description = newDesc;
+          t.amount = newAmt;
+          t.date = toISODate(newDate);
+          renderKPIs();
+          renderTable();
+          toast('success', '✓ Transaction updated');
+          closeEditModal();
+        });
+        $('#rerunBtn').addEventListener('click', async ()=>{
+          const t = state.transactions.find(x => x.id === editingId);
+          if (!t) return;
+          const newDesc = $('#editDesc').value.trim();
+          const newAmt = parseAmount($('#editAmt').value);
+          const newDate = $('#editDate').value.trim();
+          if (!newDesc || !Number.isFinite(newAmt) || !toISODate(newDate)){
+            toast('warn', 'Please enter a valid description, amount, and ISO date (YYYY-MM-DD).');
+            return;
+          }
+          t.description = newDesc;
+          t.amount = newAmt;
+          t.date = toISODate(newDate);
+          await rerunPipelineForOne(t);
+          $('#editMeta').textContent = `Row #${t.id + 1} • Source: ${t.source} • Confidence: ${Math.round(clamp01(t.confidence)*100)}%`;
+        });
+
+        // Mapping modal actions
+        $('#cancelMapBtn').addEventListener('click', ()=>{
+          pendingMapping = null;
+          closeMappingModal();
+          toast('warn', 'Mapping cancelled — no transactions loaded.');
+        });
+        $('#applyMapBtn').addEventListener('click', ()=>{
+          if (!pendingMapping) return closeMappingModal();
+          const mapping = {
+            date: $('#mapDate').value,
+            desc: $('#mapDesc').value,
+            amount: $('#mapAmount').value
+          };
+          closeMappingModal();
+          const { headers, rows } = pendingMapping;
+          pendingMapping = null;
+          ingestRows(headers, rows, mapping);
+        });
+        $('#mapModalBackdrop').addEventListener('click', (e)=>{
+          if (e.target === $('#mapModalBackdrop')) {
+            // keep modal unless user explicitly cancels
+          }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e)=>{
+          const isMac = navigator.platform.toLowerCase().includes('mac');
+          const mod = isMac ? e.metaKey : e.ctrlKey;
+          if (!mod) return;
+          if (e.key.toLowerCase() === 'k'){
+            e.preventDefault();
+            $('#searchInput').focus();
+          }
+          if (e.key.toLowerCase() === 'e'){
+            e.preventDefault();
+            exportExcel();
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    </script>
+  </body>
+</html>
