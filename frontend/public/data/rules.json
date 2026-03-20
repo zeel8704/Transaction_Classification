@@ -724,6 +724,72 @@
       "note": "Auto-learned by LLM Fallback (Groq)"
     },
     {
+      "pattern": "\\bcloudflare\\ pro\\ plan\\ \\-\\ dns\\b",
+      "category": "Domain, Hosting & DNS",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/hdfc0001234/acme\\ solutions\\ pvt\\ ltd/inv2025089\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bcheque\\ return\\ charges\\b",
+      "category": "Bank Charges & Fees",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bshop\\ establishment\\ license\\ renewal\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bprepaid\\ annual\\ subscription\\ \\-\\ vendor\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bimps/2901234/kavitha\\ reddy\\b",
+      "category": "Loan / Debt Proceeds",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/sbi0001/pradeep\\ trading\\ co\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/kotak0001/vendor\\ payment\\b",
+      "category": "Accounts Payable Payment",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/9012345678@apl\\b",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bdsir\\ r\\&d\\ subsidy\\b",
+      "category": "Grant / Subsidy Received",
+      "confidence": 1.0,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bliquid\\ fund\\ redemption\\ \\-\\ parag\\ parikh\\b",
+      "category": "Interest / Investment Income",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
       "_group": "â”€â”€ FALLBACK CATCH-ALLS (always last) â”€â”€",
       "pattern": "FALLBACK_INFLOW",
       "category": "Other Income",
@@ -735,6 +801,9 @@
       "category": "Other Expense",
       "confidence": 0.5,
       "note": "INTERNAL: Used as fallback for unmatched outflows â€” do not edit pattern"
+    }
+  ]
+}rn"
     }
   ]
 }

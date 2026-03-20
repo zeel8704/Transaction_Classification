@@ -1,19 +1,22 @@
 {
   "_comment": "Rules are evaluated TOP TO BOTTOM. First match wins. Add your custom rules at the top for highest priority.",
   "_tip": "Use standard Python regex syntax. Patterns are case-insensitive. Test at: regex101.com",
-
   "rules": [
-
     {
       "_group": "── CUSTOM RULES (add yours here, they run first) ──",
-      "pattern": "EXAMPLE_DO_NOT_USE",
-      "category": "Other Income",
-      "confidence": 1.0,
-      "note": "Delete or replace this example"
+      "pattern": "^sales$",
+      "category": "Product / Service Revenue",
+      "confidence": 0.9,
+      "note": "User defined manually"
     },
-
     {
-      "_group": "── REVENUE & INFLOWS ──",
+      "pattern": "^goods cost$",
+      "category": "Cost of Goods Sold (COGS)",
+      "confidence": 0.9,
+      "note": "User defined manually"
+    },
+    {
+      "_group": "â”€â”€ REVENUE & INFLOWS â”€â”€",
       "pattern": "stripe.*subscription|subscription.*revenue|subscription.*transfer|stripe.*payout",
       "category": "Product / Service Revenue",
       "confidence": 1.0,
@@ -85,9 +88,8 @@
       "confidence": 0.85,
       "note": "Vendor refund or reversal"
     },
-
     {
-      "_group": "── DIRECTOR REMUNERATION ──",
+      "_group": "â”€â”€ DIRECTOR REMUNERATION â”€â”€",
       "pattern": "director.*(?:salary|remuneration|fees|sitting)|\\bmd\\b.*remunerat|managing director.*(?:pay|salary)|sitting fees.*director",
       "category": "Director Remuneration",
       "confidence": 1.0,
@@ -99,9 +101,8 @@
       "confidence": 0.9,
       "note": "Director payment via Indian banking rails"
     },
-
     {
-      "_group": "── PAYROLL & HR ──",
+      "_group": "â”€â”€ PAYROLL & HR â”€â”€",
       "pattern": "razorpayx?.*payroll|\\bkeka\\b.*payroll|\\bdarwinbox\\b.*payroll|\\bgreythr\\b|\\bgreyt\\b.*hr|\\bsumhr\\b|\\bpocket\\s*hrms\\b|\\bzoho\\b.*payroll",
       "category": "Salaries & Payroll",
       "confidence": 1.0,
@@ -131,9 +132,8 @@
       "confidence": 0.85,
       "note": "Salary disbursement via Indian banking rails"
     },
-
     {
-      "_group": "── RECRUITMENT & HIRING ──",
+      "_group": "â”€â”€ RECRUITMENT & HIRING â”€â”€",
       "pattern": "\\bnaukri\\b|\\bmonster\\b.*(?:india|job)|\\biimjobs\\b|\\binstahyre\\b|\\bhirist\\b|\\bcutshort\\b|\\bangelist\\b.*talent|\\bwellfound\\b",
       "category": "Recruitment & Hiring",
       "confidence": 1.0,
@@ -145,9 +145,8 @@
       "confidence": 0.9,
       "note": "Recruitment / hiring expense"
     },
-
     {
-      "_group": "── RENT & OFFICE ──",
+      "_group": "â”€â”€ RENT & OFFICE â”€â”€",
       "pattern": "office rent|monthly rent|rent payment|lease payment|commercial.*rent|premises.*rent",
       "category": "Rent & Office Space",
       "confidence": 1.0,
@@ -171,9 +170,8 @@
       "confidence": 0.85,
       "note": "Rent payment via Indian banking rails"
     },
-
     {
-      "_group": "── CLOUD INFRASTRUCTURE (COGS for tech startups) ──",
+      "_group": "â”€â”€ CLOUD INFRASTRUCTURE (COGS for tech startups) â”€â”€",
       "pattern": "\\baws\\b|amazon web services|aws.*(?:bill|monthly|invoice|charge)|\\bamazon\\b.*(?:web service|ec2|s3|rds|lambda)",
       "category": "Cloud Infrastructure",
       "confidence": 1.0,
@@ -209,9 +207,8 @@
       "confidence": 0.7,
       "note": "Generic cloud/server hosting keyword"
     },
-
     {
-      "_group": "── SOFTWARE & SAAS ──",
+      "_group": "â”€â”€ SOFTWARE & SAAS â”€â”€",
       "pattern": "\\bgithub\\b|github.*(?:enterprise|plan|team)|\\bgitlab\\b|\\bbitbucket\\b",
       "category": "Software & SaaS Subscriptions",
       "confidence": 1.0,
@@ -307,9 +304,8 @@
       "confidence": 0.7,
       "note": "Generic software license"
     },
-
     {
-      "_group": "── DOMAIN, HOSTING & DNS ──",
+      "_group": "â”€â”€ DOMAIN, HOSTING & DNS â”€â”€",
       "pattern": "\\bgodaddy\\b|\\bnamecheap\\b|\\bname\\.com\\b|\\bgoogle\\b.*domain|\\bcloudflare\\b.*(?:domain|dns|registrar)|\\bbigrock\\b|\\bhostinger\\b",
       "category": "Domain, Hosting & DNS",
       "confidence": 1.0,
@@ -321,9 +317,8 @@
       "confidence": 0.85,
       "note": "Generic domain / SSL / DNS"
     },
-
     {
-      "_group": "── INTERNET & UTILITIES ──",
+      "_group": "â”€â”€ INTERNET & UTILITIES â”€â”€",
       "pattern": "\\bairtel\\b.*(?:broadband|fiber|internet)|\\bjio\\b.*(?:fiber|broadband)|\\bbsnl\\b|\\bact\\b.*fibernet|\\bhathway\\b|\\btikona\\b|\\bspectranet\\b",
       "category": "Internet & Utilities",
       "confidence": 1.0,
@@ -353,9 +348,8 @@
       "confidence": 0.85,
       "note": "Utility payment via Indian banking auto-debit"
     },
-
     {
-      "_group": "── INSURANCE ──",
+      "_group": "â”€â”€ INSURANCE â”€â”€",
       "pattern": "insurance premium|health insurance|group.*insurance|d&o insurance|liability insurance|cyber insurance|keyman insurance",
       "category": "Insurance",
       "confidence": 1.0,
@@ -367,17 +361,15 @@
       "confidence": 1.0,
       "note": "Indian insurance company"
     },
-
     {
-      "_group": "── LOAN REPAYMENTS ──",
+      "_group": "â”€â”€ LOAN REPAYMENTS â”€â”€",
       "pattern": "\\bemi\\b|loan.*emi|loan.*repayment|emi.*payment|term loan.*repay|debt.*repay|\\bnach\\b.*(?:emi|loan|repay)|auto.*debit.*(?:loan|emi)",
       "category": "Loan EMI / Debt Repayment",
       "confidence": 1.0,
       "note": "Loan installment repayment"
     },
-
     {
-      "_group": "── MARKETING & ADS ──",
+      "_group": "â”€â”€ MARKETING & ADS â”€â”€",
       "pattern": "\\bmeta\\b.*ads|facebook ads|instagram ads|\\bfb\\b.*ads|meta.*advertis",
       "category": "Marketing & Advertising",
       "confidence": 1.0,
@@ -413,9 +405,8 @@
       "confidence": 0.8,
       "note": "General marketing spend"
     },
-
     {
-      "_group": "── CONTRACTORS & FREELANCERS ──",
+      "_group": "â”€â”€ CONTRACTORS & FREELANCERS â”€â”€",
       "pattern": "\\bupwork\\b|\\btoptal\\b|\\bfiverr\\b|freelancer\\.com|99designs|designhill|\\bpeopleperhour\\b",
       "category": "Contractor & Freelancer",
       "confidence": 1.0,
@@ -433,9 +424,8 @@
       "confidence": 0.8,
       "note": "Contractor payment via Indian banking rails"
     },
-
     {
-      "_group": "── TRAVEL ──",
+      "_group": "â”€â”€ TRAVEL â”€â”€",
       "pattern": "\\buber\\b|\\bola\\b(?!.*\\bgold\\b)|\\blyft\\b|\\brapido\\b|cab.*booking|taxi.*fare|\\bmeru\\b.*cab",
       "category": "Travel & Accommodation",
       "confidence": 1.0,
@@ -465,9 +455,8 @@
       "confidence": 0.85,
       "note": "Business travel (generic)"
     },
-
     {
-      "_group": "── FOOD & MEALS ──",
+      "_group": "â”€â”€ FOOD & MEALS â”€â”€",
       "pattern": "\\bswiggy\\b|\\bzomato\\b|\\bdoordash\\b|\\bubereats\\b|\\bdunzo\\b.*(?:food|delivery|order)",
       "category": "Food, Meals & Entertainment",
       "confidence": 1.0,
@@ -491,9 +480,8 @@
       "confidence": 0.85,
       "note": "Food payment via Indian banking rails"
     },
-
     {
-      "_group": "── LOGISTICS & SHIPPING ──",
+      "_group": "â”€â”€ LOGISTICS & SHIPPING â”€â”€",
       "pattern": "\\bdelhivery\\b|\\bshiprocket\\b|\\becom\\s*express\\b|\\bxpressbees\\b|\\bshadowfax\\b|\\bdunzo\\b(?!.*food)|\\bporter\\b|\\bborzo\\b|\\blalamove\\b",
       "category": "Logistics & Shipping",
       "confidence": 1.0,
@@ -517,9 +505,8 @@
       "confidence": 0.9,
       "note": "Logistics payment via Indian banking rails"
     },
-
     {
-      "_group": "── PROFESSIONAL FEES ──",
+      "_group": "â”€â”€ PROFESSIONAL FEES â”€â”€",
       "pattern": "\\bca \\b|\\bca$|chartered accountant|audit fee|statutory audit|\\bca fee|\\bcs fee|company secretary|roc filing|\\bca\\b.*(?:consult|fee|audit)",
       "category": "Professional & Legal Fees",
       "confidence": 1.0,
@@ -537,9 +524,8 @@
       "confidence": 0.8,
       "note": "Professional fee via Indian banking rails"
     },
-
     {
-      "_group": "── GST PAYMENT ──",
+      "_group": "â”€â”€ GST PAYMENT â”€â”€",
       "pattern": "\\bgst\\b.*(?:payment|challan|deposit|remit)|\\bcgst\\b|\\bsgst\\b|\\bigst\\b|gst.*(?:3b|r1|return)|electronic.*(?:cash|credit).*ledger",
       "category": "GST Payment",
       "confidence": 1.0,
@@ -551,9 +537,8 @@
       "confidence": 0.95,
       "note": "GST payment via banking rails"
     },
-
     {
-      "_group": "── TDS PAYMENT ──",
+      "_group": "â”€â”€ TDS PAYMENT â”€â”€",
       "pattern": "\\btds\\b.*(?:payment|challan|deposit|remit)|tds.*(?:26q|24q|27q)|\\btraces\\b|\\b26qb\\b|\\b26qc\\b|\\b281\\b.*challan|tax deducted.*source",
       "category": "TDS Payment",
       "confidence": 1.0,
@@ -565,17 +550,15 @@
       "confidence": 0.95,
       "note": "TDS payment via banking rails"
     },
-
     {
-      "_group": "── ADVANCE TAX ──",
+      "_group": "â”€â”€ ADVANCE TAX â”€â”€",
       "pattern": "advance tax|advance.*income.*tax|\\b280\\b.*challan|self.*assessment.*tax|\\bsat\\b.*(?:challan|payment)|quarterly.*(?:income.*tax|advance.*tax)",
       "category": "Advance Tax",
       "confidence": 1.0,
       "note": "Quarterly advance income tax"
     },
-
     {
-      "_group": "── OTHER TAXES & GOVERNMENT DUES ──",
+      "_group": "â”€â”€ OTHER TAXES & GOVERNMENT DUES â”€â”€",
       "pattern": "professional tax|\\bpt\\b.*(?:payment|challan|tax)|\\bpt\\b.*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
       "category": "Taxes & Government Dues",
       "confidence": 1.0,
@@ -593,9 +576,8 @@
       "confidence": 0.85,
       "note": "Miscellaneous government dues"
     },
-
     {
-      "_group": "── BANK CHARGES & FEES ──",
+      "_group": "â”€â”€ BANK CHARGES & FEES â”€â”€",
       "pattern": "bank.*(?:charge|fee|commission)|\\bamt\\b|annual.*maintenance|account.*maintenance|transaction.*(?:charge|fee)|\\bchq?\\b.*(?:return|bounce).*(?:charge|fee)",
       "category": "Bank Charges & Fees",
       "confidence": 1.0,
@@ -619,9 +601,8 @@
       "confidence": 0.9,
       "note": "Card / statement related charges"
     },
-
     {
-      "_group": "── PAYMENT GATEWAY FEES ──",
+      "_group": "â”€â”€ PAYMENT GATEWAY FEES â”€â”€",
       "pattern": "razorpay.*(?:fee|charge|commission|mdr|deduction)|cashfree.*(?:fee|charge|commission|mdr)|\\bpayu\\b.*(?:fee|charge|commission|mdr)",
       "category": "Payment Gateway Fees",
       "confidence": 1.0,
@@ -633,9 +614,8 @@
       "confidence": 0.9,
       "note": "Payment gateway fee (generic)"
     },
-
     {
-      "_group": "── EQUIPMENT ──",
+      "_group": "â”€â”€ EQUIPMENT â”€â”€",
       "pattern": "\\bmacbook\\b|\\bipad\\b|\\blaptop\\b|\\bmonitor\\b|\\bkeyboard\\b|\\bmouse\\b|\\bprinter\\b|\\bserver\\b|hardware purchase|equipment purchase|\\blenovo\\b|\\bhp\\b.*(?:laptop|desktop|probook)|\\bdell\\b.*(?:laptop|desktop|latitude)",
       "category": "Equipment & Hardware",
       "confidence": 1.0,
@@ -653,9 +633,8 @@
       "confidence": 0.9,
       "note": "Office furniture"
     },
-
     {
-      "_group": "── OFFICE SUPPLIES & PRINTING ──",
+      "_group": "â”€â”€ OFFICE SUPPLIES & PRINTING â”€â”€",
       "pattern": "office supplies|stationery|office.*material|cleaning.*supplies|pantry.*supplies|\\bstaples\\b",
       "category": "Office Supplies & Printing",
       "confidence": 0.85,
@@ -667,9 +646,8 @@
       "confidence": 0.85,
       "note": "Printing / stationery"
     },
-
     {
-      "_group": "── INTERNAL TRANSFERS (must come before generic patterns) ──",
+      "_group": "â”€â”€ INTERNAL TRANSFERS (must come before generic patterns) â”€â”€",
       "pattern": "transfer to own|transfer to self|inter.account|internal transfer|own.*account.*transfer|self.*transfer|(?:neft|imps|rtgs).*(?:own|self).*(?:account|a/?c)",
       "category": "Inter-Account Transfer",
       "confidence": 0.95,
@@ -681,33 +659,29 @@
       "confidence": 0.9,
       "note": "Opening/closing balance entries (exclude from transactions)"
     },
-
     {
-      "_group": "── SECURITY DEPOSITS ──",
+      "_group": "â”€â”€ SECURITY DEPOSITS â”€â”€",
       "pattern": "security deposit|\\bsd\\b.*(?:paid|received|refund)|rental.*deposit|office.*deposit|refundable.*deposit",
       "category": "Security Deposit",
       "confidence": 0.9,
       "note": "Security deposit (balance sheet item)"
     },
-
     {
-      "_group": "── ADVANCES & PREPAYMENTS ──",
+      "_group": "â”€â”€ ADVANCES & PREPAYMENTS â”€â”€",
       "pattern": "advance.*vendor|vendor.*advance|prepayment.*vendor|supplier.*deposit|prepaid.*service|advance.*supplier|vendor.*deposit",
       "category": "Advance / Prepayment to Vendor",
       "confidence": 0.85,
       "note": "Vendor advance or prepayment"
     },
-
     {
-      "_group": "── COGS (broad patterns, keep lower) ──",
+      "_group": "â”€â”€ COGS (broad patterns, keep lower) â”€â”€",
       "pattern": "raw material|packaging.*material|manufacturing.*cost|production.*cost|fulfilment.*cost|fulfillment.*cost|cost of goods",
       "category": "Cost of Goods Sold (COGS)",
       "confidence": 0.85,
       "note": "Direct cost / COGS"
     },
-
     {
-      "_group": "── BROAD CATCH-ALL PATTERNS (low confidence, near bottom) ──",
+      "_group": "â”€â”€ BROAD CATCH-ALL PATTERNS (low confidence, near bottom) â”€â”€",
       "pattern": "(?:upi|neft|imps|rtgs|nach)[-/].*(?:rent|lease)",
       "category": "Rent & Office Space",
       "confidence": 0.7,
@@ -735,21 +709,164 @@
       "pattern": ".*(?:@okicici|@ybl|@paytm|@apl|@ibl|@upi|@axisbank|@okhdfcbank|@oksbi|@okaxis|@icici|@sbi).*",
       "category": "Other Expense",
       "confidence": 0.5,
-      "note": "Generic UPI payment — needs manual review (UPI handle detected)"
+      "note": "Generic UPI payment â€” needs manual review (UPI handle detected)"
     },
-
     {
-      "_group": "── FALLBACK CATCH-ALLS (always last) ──",
+      "pattern": "\\btest\\ new\\ gigantic\\ robot\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bsales\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 1.0,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bgoods\\ cost\\b",
+      "category": "Cost of Goods Sold (COGS)",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bcloudflare\\ pro\\ plan\\ \\-\\ dns\\b",
+      "category": "Domain, Hosting & DNS",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/hdfc0001234/acme\\ solutions\\ pvt\\ ltd/inv2025089\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bcheque\\ return\\ charges\\b",
+      "category": "Bank Charges & Fees",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bshop\\ establishment\\ license\\ renewal\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bprepaid\\ annual\\ subscription\\ \\-\\ vendor\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bimps/2901234/kavitha\\ reddy\\b",
+      "category": "Loan / Debt Proceeds",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/sbi0001/pradeep\\ trading\\ co\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/kotak0001/vendor\\ payment\\b",
+      "category": "Accounts Payable Payment",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/9012345678@apl\\b",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bdsir\\ r\\&d\\ subsidy\\b",
+      "category": "Grant / Subsidy Received",
+      "confidence": 1.0,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bliquid\\ fund\\ redemption\\ \\-\\ parag\\ parikh\\b",
+      "category": "Interest / Investment Income",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bsemrush\\ \\-\\ pro\\ plan\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bindiamart\\ vendor\\ payment\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bfreelance\\ content\\ writer\\ \\-\\ priya\\ shah\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bstudio\\ agency\\ monthly\\ retainer\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\brtgs/indb0001234/technocraft\\ solutions\\ pvt\\ ltd/inv\\-2025\\-0892\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bgst\\ filing\\ agent\\ fee\\b",
+      "category": "Professional & Legal Fees",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/9823456789@ybl\\b",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/7812345678@paytm\\b",
+      "category": "Other Expense",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bmiscellaneous\\ expense\\ \\-\\ office\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bap\\ payment\\ \\-\\ vendor\\ settlement\\b",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "_group": "â”€â”€ FALLBACK CATCH-ALLS (always last) â”€â”€",
       "pattern": "FALLBACK_INFLOW",
       "category": "Other Income",
       "confidence": 0.5,
-      "note": "INTERNAL: Used as fallback for unmatched inflows — do not edit pattern"
+      "note": "INTERNAL: Used as fallback for unmatched inflows â€” do not edit pattern"
     },
     {
       "pattern": "FALLBACK_OUTFLOW",
       "category": "Other Expense",
       "confidence": 0.5,
-      "note": "INTERNAL: Used as fallback for unmatched outflows — do not edit pattern"
+      "note": "INTERNAL: Used as fallback for unmatched outflows â€” do not edit pattern"
     }
   ]
 }

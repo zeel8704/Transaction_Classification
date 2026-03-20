@@ -1,7 +1,9 @@
-// import rulesData from '../data/rules.json';
-// import categoryMapData from '../data/category_map.json';
+import defaultRulesData from '../data/rules.json';
+import defaultCategoryMapData from '../data/category_map.json';
 
 import { fallbackCategorize, shouldUseFallback } from './groqFallback';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 export interface Transaction {
   Description: string;
@@ -45,25 +47,32 @@ let initialized = false;
 
 // Initialize rules
 async function initRules() {
-  if (initialized) return; // Already initialized
+  if (initialized) return;
 
   try {
-    const [rulesResponse, categoryMapResponse] = await Promise.all([
-      fetch('/data/rules.json'),
-      fetch('/data/category_map.json')
-    ]);
+    let rulesData: any = defaultRulesData;
+    let categoryMapData: any = defaultCategoryMapData;
 
-    if (!rulesResponse.ok) {
-      throw new Error(`Failed to load rules.json: ${rulesResponse.status} ${rulesResponse.statusText}`);
+    // Try fetching live rules from the backend so we get any new auto-learned rules instantly
+    try {
+      const [rulesResponse, categoryMapResponse] = await Promise.all([
+        fetch(`${API_BASE_URL}/rules`),
+        fetch(`${API_BASE_URL}/category_map`)
+      ]);
+
+      if (rulesResponse.ok && categoryMapResponse.ok) {
+        rulesData = await rulesResponse.json();
+        categoryMapData = await categoryMapResponse.json();
+        console.log('✓ Fetched live auto-learned rules from backend API');
+      } else {
+        console.warn('⚠️ Failed to fetch live rules, using static build fallback instead.');
+      }
+    } catch (e) {
+      console.warn('⚠️ Backend API unreachable to fetch live rules, using static build fallback.', e);
     }
-    if (!categoryMapResponse.ok) {
-      throw new Error(`Failed to load category_map.json: ${categoryMapResponse.status} ${categoryMapResponse.statusText}`);
-    }
 
-    const rulesData = await rulesResponse.json();
-    const categoryMapData = await categoryMapResponse.json();
-
-    categoryMap = categoryMapData.categories;
+    rules = []; // reset
+    categoryMap = categoryMapData.categories as Record<string, CategoryMeta>;
 
     for (const entry of rulesData.rules) {
       // Skip group-header entries and internal fallback sentinels
@@ -85,11 +94,11 @@ async function initRules() {
         console.warn(`Skipping invalid regex '${entry.pattern}': ${e}`);
       }
     }
-    console.log(`✓ Loaded ${rules.length} categorization rules and ${Object.keys(categoryMap).length} categories`);
+    console.log(`✓ Loaded ${rules.length} categorization rules and ${Object.keys(categoryMap).length} categories directly via import`);
     initialized = true;
   } catch (error) {
     console.error('❌ Failed to load categorization data:', error);
-    throw error; // Re-throw so caller knows initialization failed
+    throw error;
   }
 }
 
@@ -142,7 +151,7 @@ function inferBehavior(type: string, category: string): string {
   if (sub.includes('Fixed Cost')) {
     return 'Fixed';
   }
-  if (sub.includes('Variable Cost')) {
+  if (sub.includes('Variable Cost') || sub.includes('Miscellaneous')) {
     return 'Variable';
   }
   if (sub.includes('Capex') || sub.includes('One-time')) {

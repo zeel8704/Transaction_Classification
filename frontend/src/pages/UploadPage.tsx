@@ -133,8 +133,15 @@ const UploadPage: React.FC<UploadPageProps> = ({ onTransactionsLoaded, onNext })
           </div>
 
           {error && (
-            <div className="text-red-600 text-sm bg-red-50 p-3 rounded-md">
-              {error}
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-md mt-4">
+              <div className="flex">
+                <div className="ml-3">
+                  <h3 className="text-sm font-medium text-red-800">Upload Error</h3>
+                  <div className="mt-2 text-sm text-red-700 whitespace-pre-wrap">
+                    {error}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

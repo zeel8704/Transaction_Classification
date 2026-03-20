@@ -319,8 +319,41 @@ def groq_fallback_categorization():
         logger.error(f"Error in groq_fallback_categorization: {e}")
         return json.dumps({"error": str(e)}), 500
 
+def get_rules():
+    """
+    HTTP endpoint to get the current categorization rules.
+    """
+    try:
+        rules_path = Path(__file__).parent / "data" / "rules.json"
+        with open(rules_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return json.dumps(data), 200, {'Content-Type': 'application/json'}
+    except Exception as e:
+        logger.error(f"Error fetching rules.json: {e}")
+        return json.dumps({"error": str(e)}), 500
+
+def get_category_map():
+    """
+    HTTP endpoint to get the current category_map.json.
+    """
+    try:
+        map_path = Path(__file__).parent / "data" / "category_map.json"
+        with open(map_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return json.dumps(data), 200, {'Content-Type': 'application/json'}
+    except Exception as e:
+        logger.error(f"Error fetching category_map.json: {e}")
+        return json.dumps({"error": str(e)}), 500
+
 # Create Flask app for local testing
 app = Flask(__name__)
+
+@app.after_request
+def after_request(response):
+    response.headers.add('Access-Control-Allow-Origin', '*')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+    return response
 
 # Root route - shows available endpoints
 @app.route('/')
@@ -331,7 +364,9 @@ def index():
             "POST /categorize": "Categorize transactions",
             "POST /kpis": "Compute KPIs",
             "POST /excel": "Generate Excel report",
-            "POST /groq-fallback": "Groq API fallback categorization"
+            "POST /groq-fallback": "Groq API fallback categorization",
+            "GET /rules": "Get current rules.json",
+            "GET /category_map": "Get current category_map.json"
         }
     }), 200, {'Content-Type': 'application/json'}
 
@@ -340,6 +375,8 @@ app.add_url_rule('/categorize', 'categorize_transactions', categorize_transactio
 app.add_url_rule('/kpis', 'compute_kpis', compute_kpis, methods=['POST'])
 app.add_url_rule('/excel', 'generate_excel_report', generate_excel_report, methods=['POST'])
 app.add_url_rule('/groq-fallback', 'groq_fallback_categorization', groq_fallback_categorization, methods=['POST'])
+app.add_url_rule('/rules', 'get_rules', get_rules, methods=['GET'])
+app.add_url_rule('/category_map', 'get_category_map', get_category_map, methods=['GET'])
 
 if __name__ == '__main__':
     app.run(debug=True, port=8080)

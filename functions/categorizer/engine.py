@@ -9,6 +9,7 @@ Falls back to amount-sign-based defaults for unmatched rows.
 import re
 import json
 import logging
+import threading
 from pathlib import Path
 import pandas as pd
 import os
@@ -33,6 +34,7 @@ class CategorizationEngine:
         rules_path: Path = DATA_DIR / "rules.json",
         category_map_path: Path = DATA_DIR / "category_map.json",
     ):
+        self._rule_lock = threading.Lock()
         self.rules = self._load_rules(rules_path)
         self.category_map = self._load_category_map(category_map_path)
         self._validate_rules()
@@ -255,79 +257,79 @@ class CategorizationEngine:
         Add a learned rule from LLM fallback directly into the '── LLM LEARNED RULES ──' 
         group in rules.json and reload the in-memory engine rules.
         """
-        # Clean and create a literal regex pattern
-        desc_clean = str(description).lower().strip()
-        if not desc_clean:
-            return False
-            
-        # Pattern that matches the exact string (with word boundaries to be safe)
-        pattern = r"\b" + re.escape(desc_clean) + r"\b"
-        
-        # Check if identical pattern already exists
-        for rule in self.rules:
-            if rule["pattern_raw"] == pattern:
-                return False  # Already learned
+        with self._rule_lock:
+            # Clean and create a literal regex pattern
+            desc_clean = str(description).lower().strip()
+            if not desc_clean:
+                return False
                 
-        # Load the raw rules.json
-        rules_path = DATA_DIR / "rules.json"
-        try:
-            with open(rules_path, "r", encoding='utf-8') as f:
-                data = json.load(f)
-        except Exception as e:
-            logger.error(f"Failed to load rules.json for updating: {e}")
-            return False
+            # Pattern that matches the exact string (with word boundaries to be safe)
+            pattern = r"\b" + re.escape(desc_clean) + r"\b"
             
-        # Find the index of the LLM LEARNED RULES group
-        insert_idx = -1
-        for i, entry in enumerate(data.get("rules", [])):
-            group_name = entry.get("_group", "")
-            if "LLM LEARNED RULES" in group_name:
-                insert_idx = i + 1
-                break
-                
-        if insert_idx == -1:
-            logger.warning("Could not find LLM LEARNED RULES group in rules.json - appending to end")
-            # Just append to the end before fallbacks
-            insert_idx = max(0, len(data["rules"]) - 2)
-
-        new_rule = {
-            "pattern": pattern,
-            "category": category,
-            "confidence": confidence,
-            "note": "Auto-learned by LLM Fallback (Groq)"
-        }
-        
-        # Insert and format nicely
-        data["rules"].insert(insert_idx, new_rule)
-        
-        try:
-            with open(rules_path, "w", encoding='utf-8') as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-            
-            # Synchronize the learned rules to the other locations (root data and frontend public data)
-            # This ensures that when the user uploads an excel in the dashboard app, it correctly categorizes
+            # Check if identical pattern already exists
+            for rule in self.rules:
+                if rule["pattern_raw"] == pattern:
+                    return False  # Already learned
+                    
+            # Load the raw rules.json
+            rules_path = DATA_DIR / "rules.json"
             try:
-                project_root = rules_path.parent.parent.parent
-                root_rules = project_root / "data" / "rules.json"
-                frontend_rules = project_root / "frontend" / "public" / "data" / "rules.json"
+                with open(rules_path, "r", encoding='utf-8') as f:
+                    data = json.load(f)
+            except Exception as e:
+                logger.error(f"Failed to load rules.json for updating: {e}")
+                return False
                 
-                if root_rules.parent.exists():
-                    with open(root_rules, "w", encoding='utf-8') as f:
-                        json.dump(data, f, indent=2, ensure_ascii=False)
-                
-                if frontend_rules.parent.exists():
-                    with open(frontend_rules, "w", encoding='utf-8') as f:
-                        json.dump(data, f, indent=2, ensure_ascii=False)
-            except Exception as sync_e:
-                logger.warning(f"Failed to sync rules to other directories: {sync_e}")
+            # Find the index of the LLM LEARNED RULES group
+            insert_idx = -1
+            for i, entry in enumerate(data.get("rules", [])):
+                group_name = entry.get("_group", "")
+                if "LLM LEARNED RULES" in group_name:
+                    insert_idx = i + 1
+                    break
+                    
+            if insert_idx == -1:
+                logger.warning("Could not find LLM LEARNED RULES group in rules.json - appending to end")
+                # Just append to the end before fallbacks
+                insert_idx = max(0, len(data["rules"]) - 2)
+    
+            new_rule = {
+                "pattern": pattern,
+                "category": category,
+                "confidence": confidence,
+                "note": "Auto-learned by LLM Fallback (Groq)"
+            }
             
-            # Reload in-memory cache
-            self.rules = self._load_rules(rules_path)
-            logger.info(f"Learned new rule for '{desc_clean}' -> '{category}'")
-            return True
-        except Exception as e:
-            logger.error(f"Failed to save new rule to rules.json: {e}")
-            return False
+            # Insert and format nicely
+            data["rules"].insert(insert_idx, new_rule)
+            
+            try:
+                with open(rules_path, "w", encoding='utf-8') as f:
+                    json.dump(data, f, indent=2, ensure_ascii=False)
+                
+                # Synchronize the learned rules to the other locations (root data and frontend src data)
+                try:
+                    project_root = rules_path.parent.parent.parent
+                    root_rules = project_root / "data" / "rules.json"
+                    frontend_rules = project_root / "frontend" / "src" / "data" / "rules.json"
+                    
+                    if root_rules.parent.exists():
+                        with open(root_rules, "w", encoding='utf-8') as f:
+                            json.dump(data, f, indent=2, ensure_ascii=False)
+                    
+                    if frontend_rules.parent.exists():
+                        with open(frontend_rules, "w", encoding='utf-8') as f:
+                            json.dump(data, f, indent=2, ensure_ascii=False)
+                except Exception as sync_e:
+                    logger.warning(f"Failed to sync rules to other directories: {sync_e}")
+                
+                # Reload in-memory cache
+                self.rules = self._load_rules(rules_path)
+                logger.info(f"Learned new rule for '{desc_clean}' -> '{category}'")
+                return True
+            except Exception as e:
+                logger.error(f"Failed to save new rule to rules.json: {e}")
+                return False
 
     def _match_row(self, row: pd.Series) -> dict:
         """Apply rules in order and return first match."""
@@ -380,7 +382,7 @@ class CategorizationEngine:
 
         if "Fixed Cost" in sub:
             return "Fixed"
-        if "Variable Cost" in sub:
+        if "Variable Cost" in sub or "Miscellaneous" in sub:
             return "Variable"
         if "Capex" in sub or "One-time" in sub:
             return "Capex"

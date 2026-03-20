@@ -232,7 +232,7 @@ class CategorizationEngine:
 
         if "Fixed Cost" in sub:
             return "Fixed"
-        if "Variable Cost" in sub:
+        if "Variable Cost" in sub or "Miscellaneous" in sub:
             return "Variable"
         if "Capex" in sub or "One-time" in sub:
             return "Capex"

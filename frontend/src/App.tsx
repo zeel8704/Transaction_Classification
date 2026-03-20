@@ -10,9 +10,14 @@ function App() {
   const [currentStep, setCurrentStep] = useState<'upload' | 'results' | 'dashboard'>('upload');
 
   const handleTransactionsLoaded = async (rawTransactions: Transaction[]) => {
-    // For now, categorize locally. Later, call Firebase Functions
-    const categorized = await categorize(rawTransactions);
-    setTransactions(categorized);
+    try {
+      const categorized = await categorize(rawTransactions);
+      setTransactions(categorized);
+    } catch (err) {
+      console.error('Categorization failed:', err);
+      alert(err instanceof Error ? err.message : 'Categorization failed');
+      setCurrentStep('upload'); // stay on upload page
+    }
   };
 
   const handleUpdateTransaction = (index: number, updates: Partial<CategorizedTransaction>) => {

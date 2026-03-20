@@ -3,11 +3,17 @@
   "_tip": "Use standard Python regex syntax. Patterns are case-insensitive. Test at: regex101.com",
   "rules": [
     {
-      "_group": "â”€â”€ CUSTOM RULES (add yours here, they run first) â”€â”€",
-      "pattern": "EXAMPLE_DO_NOT_USE",
-      "category": "Other Income",
-      "confidence": 1.0,
-      "note": "Delete or replace this example"
+      "_group": "── CUSTOM RULES (add yours here, they run first) ──",
+      "pattern": "^sales$",
+      "category": "Product / Service Revenue",
+      "confidence": 0.9,
+      "note": "User defined manually"
+    },
+    {
+      "pattern": "^goods cost$",
+      "category": "Cost of Goods Sold (COGS)",
+      "confidence": 0.9,
+      "note": "User defined manually"
     },
     {
       "_group": "â”€â”€ REVENUE & INFLOWS â”€â”€",
@@ -720,6 +726,132 @@
     {
       "pattern": "\\bgoods\\ cost\\b",
       "category": "Cost of Goods Sold (COGS)",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bcloudflare\\ pro\\ plan\\ \\-\\ dns\\b",
+      "category": "Domain, Hosting & DNS",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/hdfc0001234/acme\\ solutions\\ pvt\\ ltd/inv2025089\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bcheque\\ return\\ charges\\b",
+      "category": "Bank Charges & Fees",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bshop\\ establishment\\ license\\ renewal\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bprepaid\\ annual\\ subscription\\ \\-\\ vendor\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bimps/2901234/kavitha\\ reddy\\b",
+      "category": "Loan / Debt Proceeds",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/sbi0001/pradeep\\ trading\\ co\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bneft/kotak0001/vendor\\ payment\\b",
+      "category": "Accounts Payable Payment",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/9012345678@apl\\b",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bdsir\\ r\\&d\\ subsidy\\b",
+      "category": "Grant / Subsidy Received",
+      "confidence": 1.0,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bliquid\\ fund\\ redemption\\ \\-\\ parag\\ parikh\\b",
+      "category": "Interest / Investment Income",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bsemrush\\ \\-\\ pro\\ plan\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bindiamart\\ vendor\\ payment\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bfreelance\\ content\\ writer\\ \\-\\ priya\\ shah\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bstudio\\ agency\\ monthly\\ retainer\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\brtgs/indb0001234/technocraft\\ solutions\\ pvt\\ ltd/inv\\-2025\\-0892\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bgst\\ filing\\ agent\\ fee\\b",
+      "category": "Professional & Legal Fees",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/9823456789@ybl\\b",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bupi/7812345678@paytm\\b",
+      "category": "Other Expense",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bmiscellaneous\\ expense\\ \\-\\ office\\b",
+      "category": "Other Expense",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bap\\ payment\\ \\-\\ vendor\\ settlement\\b",
+      "category": "Accounts Receivable Receipt",
       "confidence": 0.95,
       "note": "Auto-learned by LLM Fallback (Groq)"
     },
