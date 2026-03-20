@@ -1,0 +1,740 @@
+{
+  "_comment": "Rules are evaluated TOP TO BOTTOM. First match wins. Add your custom rules at the top for highest priority.",
+  "_tip": "Use standard Python regex syntax. Patterns are case-insensitive. Test at: regex101.com",
+  "rules": [
+    {
+      "_group": "â”€â”€ CUSTOM RULES (add yours here, they run first) â”€â”€",
+      "pattern": "EXAMPLE_DO_NOT_USE",
+      "category": "Other Income",
+      "confidence": 1.0,
+      "note": "Delete or replace this example"
+    },
+    {
+      "_group": "â”€â”€ REVENUE & INFLOWS â”€â”€",
+      "pattern": "stripe.*subscription|subscription.*revenue|subscription.*transfer|stripe.*payout",
+      "category": "Product / Service Revenue",
+      "confidence": 1.0,
+      "note": "Stripe subscription / payout settlement"
+    },
+    {
+      "pattern": "razorpay.*settlement|razorpay.*transfer|razorpay.*payout|(?:neft|imps|rtgs).*razorpay.*(?:settlement|payout)",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Razorpay payment gateway settlement"
+    },
+    {
+      "pattern": "cashfree.*settle|cashfree.*payout|cashfree.*transfer",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "Cashfree settlement"
+    },
+    {
+      "pattern": "\\bpayu\\b.*settle|\\bpayu\\b.*payout|\\bpayu\\b.*transfer",
+      "category": "Product / Service Revenue",
+      "confidence": 0.95,
+      "note": "PayU settlement"
+    },
+    {
+      "pattern": "instamojo.*transfer|paypal.*transfer|payoneer.*transfer",
+      "category": "Product / Service Revenue",
+      "confidence": 0.9,
+      "note": "Other payment gateway settlements"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|rtgs)[-/].*(?:settlement|payout|merchant)",
+      "category": "Product / Service Revenue",
+      "confidence": 0.8,
+      "note": "Generic payment settlement via Indian banking rails"
+    },
+    {
+      "pattern": "stripe.*client|client.*payment|invoice.*payment|invoice.*receipt|receivable.*receipt",
+      "category": "Accounts Receivable Receipt",
+      "confidence": 1.0,
+      "note": "Client invoice payment received"
+    },
+    {
+      "pattern": "seed round|series [a-e]|angel invest|vc fund|funding disburs|safe note|convertible note|equity infusion|share capital|share allotment",
+      "category": "Investor Funding / Equity",
+      "confidence": 0.95,
+      "note": "Equity investment round"
+    },
+    {
+      "pattern": "term loan.*disburs|loan.*proceed|venture debt|credit line.*draw|working capital.*loan|\\bnbfc\\b.*disburs|\\bhdfc\\b.*loan|\\bicici\\b.*loan.*disburs",
+      "category": "Loan / Debt Proceeds",
+      "confidence": 0.95,
+      "note": "Loan disbursement"
+    },
+    {
+      "pattern": "startup india|dsir grant|meity grant|government grant|subsidy.*receive|grant.*receive|accelerator.*grant|\\bstpi\\b.*grant|msme.*subsid|seed fund scheme",
+      "category": "Grant / Subsidy Received",
+      "confidence": 0.9,
+      "note": "Government or accelerator grant"
+    },
+    {
+      "pattern": "interest income|\\bfd\\b.*interest|fixed deposit.*(?:interest|maturity)|savings.*interest|liquid fund.*redeem|treasury.*return|\\bint\\.?\\s*cr\\b|int paid|interest.*credited",
+      "category": "Interest / Investment Income",
+      "confidence": 0.9,
+      "note": "Bank/investment interest"
+    },
+    {
+      "pattern": "refund|reversal|cashback|chargeback.*credit|excess.*return|overpayment.*return",
+      "category": "Refund Received",
+      "confidence": 0.85,
+      "note": "Vendor refund or reversal"
+    },
+    {
+      "_group": "â”€â”€ DIRECTOR REMUNERATION â”€â”€",
+      "pattern": "director.*(?:salary|remuneration|fees|sitting)|\\bmd\\b.*remunerat|managing director.*(?:pay|salary)|sitting fees.*director",
+      "category": "Director Remuneration",
+      "confidence": 1.0,
+      "note": "Director salary or sitting fees (Companies Act 2013 Sec 197)"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|rtgs)[-/].*director.*(?:remu|salary|fee)",
+      "category": "Director Remuneration",
+      "confidence": 0.9,
+      "note": "Director payment via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ PAYROLL & HR â”€â”€",
+      "pattern": "razorpayx?.*payroll|\\bkeka\\b.*payroll|\\bdarwinbox\\b.*payroll|\\bgreythr\\b|\\bgreyt\\b.*hr|\\bsumhr\\b|\\bpocket\\s*hrms\\b|\\bzoho\\b.*payroll",
+      "category": "Salaries & Payroll",
+      "confidence": 1.0,
+      "note": "Indian HR/payroll platform"
+    },
+    {
+      "pattern": "gusto|gusto payroll|gusto.*mid.month|gusto.*month.end|\\bdeel\\b.*payroll|\\bremote\\.com\\b.*payroll",
+      "category": "Salaries & Payroll",
+      "confidence": 1.0,
+      "note": "International payroll processor"
+    },
+    {
+      "pattern": "payroll|\\bsalary\\b|\\bsalaries\\b|staff payment|employee.*payment|bulk.*salary|salary.*transfer|wage.*payment",
+      "category": "Salaries & Payroll",
+      "confidence": 1.0,
+      "note": "Generic salary/payroll keyword"
+    },
+    {
+      "pattern": "\\bepfo\\b|\\bepf\\b|\\bpf\\b.*(?:contribution|deposit|challan)|provident fund|\\besic?\\b|\\besi\\b.*(?:contribution|deposit)|employees.*state.*insurance",
+      "category": "Salaries & Payroll",
+      "confidence": 1.0,
+      "note": "PF/ESI statutory contribution"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|nach)[-/].*(?:salary|payroll|employee|\\bsal\\b)",
+      "category": "Salaries & Payroll",
+      "confidence": 0.85,
+      "note": "Salary disbursement via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ RECRUITMENT & HIRING â”€â”€",
+      "pattern": "\\bnaukri\\b|\\bmonster\\b.*(?:india|job)|\\biimjobs\\b|\\binstahyre\\b|\\bhirist\\b|\\bcutshort\\b|\\bangelist\\b.*talent|\\bwellfound\\b",
+      "category": "Recruitment & Hiring",
+      "confidence": 1.0,
+      "note": "Indian job portal"
+    },
+    {
+      "pattern": "linkedin.*recruiter|linkedin.*hiring|linkedin.*talent|recruitment.*agency|hiring.*fee|placement.*fee|background.*(?:check|verif)",
+      "category": "Recruitment & Hiring",
+      "confidence": 0.9,
+      "note": "Recruitment / hiring expense"
+    },
+    {
+      "_group": "â”€â”€ RENT & OFFICE â”€â”€",
+      "pattern": "office rent|monthly rent|rent payment|lease payment|commercial.*rent|premises.*rent",
+      "category": "Rent & Office Space",
+      "confidence": 1.0,
+      "note": "Office rent"
+    },
+    {
+      "pattern": "\\bwework\\b|\\binnov8\\b|\\bbhive\\b|\\bindiqube\\b|\\bawfis\\b|91springboard|\\bregus\\b|\\bihq\\b.*workspace|smartworks|\\bworkafella\\b",
+      "category": "Rent & Office Space",
+      "confidence": 1.0,
+      "note": "Co-working space (Indian providers)"
+    },
+    {
+      "pattern": "coworking|co.working|workspace.*pass|day pass|hot desk|virtual office|flexi.*desk|managed office",
+      "category": "Rent & Office Space",
+      "confidence": 0.9,
+      "note": "Generic co-working / virtual office"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|rtgs|nach)[-/].*(?:rent|lease|wework|awfis|innov8|bhive|indiqube)",
+      "category": "Rent & Office Space",
+      "confidence": 0.85,
+      "note": "Rent payment via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ CLOUD INFRASTRUCTURE (COGS for tech startups) â”€â”€",
+      "pattern": "\\baws\\b|amazon web services|aws.*(?:bill|monthly|invoice|charge)|\\bamazon\\b.*(?:web service|ec2|s3|rds|lambda)",
+      "category": "Cloud Infrastructure",
+      "confidence": 1.0,
+      "note": "AWS cloud infrastructure"
+    },
+    {
+      "pattern": "google cloud|\\bgcp\\b|google.*(?:compute|storage|cloud platform|kubernetes|bigquery)",
+      "category": "Cloud Infrastructure",
+      "confidence": 1.0,
+      "note": "Google Cloud Platform"
+    },
+    {
+      "pattern": "\\bazure\\b|microsoft.*(?:azure|cloud)|azure.*(?:subscription|bill|invoice)",
+      "category": "Cloud Infrastructure",
+      "confidence": 1.0,
+      "note": "Microsoft Azure"
+    },
+    {
+      "pattern": "\\bdigitalocean\\b|\\bhetzner\\b|\\blinode\\b|\\bvultr\\b|\\bscaleway\\b|\\bovh\\b.*cloud",
+      "category": "Cloud Infrastructure",
+      "confidence": 1.0,
+      "note": "IaaS / cloud hosting providers"
+    },
+    {
+      "pattern": "\\bheroku\\b|\\brailway\\b|render\\.com|\\bfly\\.io\\b|\\bvercel\\b|\\bnetlify\\b",
+      "category": "Cloud Infrastructure",
+      "confidence": 0.95,
+      "note": "PaaS / serverless hosting"
+    },
+    {
+      "pattern": "cloud.*(?:hosting|server|infra)|server.*(?:hosting|rental|cost)|compute.*charge|data.*(?:center|centre).*(?:charge|fee)",
+      "category": "Cloud Infrastructure",
+      "confidence": 0.7,
+      "note": "Generic cloud/server hosting keyword"
+    },
+    {
+      "_group": "â”€â”€ SOFTWARE & SAAS â”€â”€",
+      "pattern": "\\bgithub\\b|github.*(?:enterprise|plan|team)|\\bgitlab\\b|\\bbitbucket\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Code repository"
+    },
+    {
+      "pattern": "\\bnotion\\b|notion.*(?:team|plan)|\\bclickup\\b|\\bmonday\\.com\\b|\\basana\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Project management / docs"
+    },
+    {
+      "pattern": "\\bslack\\b|slack.*(?:business|plus|pro)|\\bdiscord\\b.*(?:nitro|server)",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Team messaging"
+    },
+    {
+      "pattern": "\\blinear\\b|linear.*(?:app|plan)|\\bjira\\b|\\bconfluence\\b|\\batlassian\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Issue tracking / project management"
+    },
+    {
+      "pattern": "google workspace|g suite|gsuite|google.*workspace",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Google Workspace"
+    },
+    {
+      "pattern": "microsoft 365|office 365|\\bms teams\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Microsoft 365"
+    },
+    {
+      "pattern": "\\bfigma\\b|\\bcanva\\b|\\badobe\\b|\\bphotoshop\\b|\\billustrator\\b|creative cloud",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Design tools"
+    },
+    {
+      "pattern": "\\bzoom\\b|\\bgooglemeet\\b|\\bwebex\\b|\\bmeet\\b.*subscription|video.*conferenc",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Video conferencing"
+    },
+    {
+      "pattern": "\\bhubspot\\b|\\bintercom\\b|\\bfreshdesk\\b|\\bfreshworks\\b|\\bzendesk\\b|\\bcrisp\\b|\\bdrift\\b|\\bsalesforce\\b|\\bzoho\\b.*(?:crm|desk|books|one|invoice)",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "CRM / customer support / Zoho suite"
+    },
+    {
+      "pattern": "\\bdropbox\\b|\\bboxcom\\b|\\bsentry\\b|\\bdatadog\\b|\\bnewrelic\\b|\\bmixpanel\\b|\\bamplitude\\b|\\bsegment\\b|\\bpostman\\b|\\blaunchdarkly\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Dev tools / analytics / observability"
+    },
+    {
+      "pattern": "sendgrid|mailchimp|\\bmailgun\\b|\\bpostmark\\b|\\btwilio\\b|\\bvonage\\b|\\bmessagebird\\b|\\bexotel\\b|\\bknowlarity\\b|\\bkaleyra\\b|\\btextlocal\\b|\\bmsg91\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Communication / SMS / email SaaS (incl. Indian providers)"
+    },
+    {
+      "pattern": "\\bkeka\\b|\\bdarwinbox\\b|\\bgreythr\\b|\\bsumhr\\b|\\bpocket\\s*hrms\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 0.85,
+      "note": "Indian HR SaaS (when not payroll-specific)"
+    },
+    {
+      "pattern": "\\bcleartax\\b|\\bgstzen\\b|\\btally\\b|\\bbusy\\b.*accounting|\\bquickbooks\\b|\\bxero\\b|\\bfreshbooks\\b|\\bprofitbooks\\b|\\bmyitreturn\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Accounting / tax software (Indian & intl.)"
+    },
+    {
+      "pattern": "\\bchargebee\\b|\\breadle\\b|\\bpaddl\\b|\\brecurly\\b|\\bfastspring\\b",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 1.0,
+      "note": "Subscription billing platforms"
+    },
+    {
+      "pattern": "saas.*subscription|software.*subscription|annual.*plan|monthly.*plan|pro plan|team plan|enterprise plan|business.*plan",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 0.75,
+      "note": "Generic software subscription keyword (lower confidence)"
+    },
+    {
+      "pattern": "\\bsoftware\\b.*(?:license|licence|renewal)|\\blicense\\b.*(?:fee|renewal|annual)",
+      "category": "Software & SaaS Subscriptions",
+      "confidence": 0.7,
+      "note": "Generic software license"
+    },
+    {
+      "_group": "â”€â”€ DOMAIN, HOSTING & DNS â”€â”€",
+      "pattern": "\\bgodaddy\\b|\\bnamecheap\\b|\\bname\\.com\\b|\\bgoogle\\b.*domain|\\bcloudflare\\b.*(?:domain|dns|registrar)|\\bbigrock\\b|\\bhostinger\\b",
+      "category": "Domain, Hosting & DNS",
+      "confidence": 1.0,
+      "note": "Domain registrar"
+    },
+    {
+      "pattern": "domain.*(?:registr|renewal|purchase)|dns.*service|ssl.*certif|wildcard.*cert|\\bletsencrypt\\b",
+      "category": "Domain, Hosting & DNS",
+      "confidence": 0.85,
+      "note": "Generic domain / SSL / DNS"
+    },
+    {
+      "_group": "â”€â”€ INTERNET & UTILITIES â”€â”€",
+      "pattern": "\\bairtel\\b.*(?:broadband|fiber|internet)|\\bjio\\b.*(?:fiber|broadband)|\\bbsnl\\b|\\bact\\b.*fibernet|\\bhathway\\b|\\btikona\\b|\\bspectranet\\b",
+      "category": "Internet & Utilities",
+      "confidence": 1.0,
+      "note": "Indian ISP"
+    },
+    {
+      "pattern": "internet service|comcast|spectrum|att internet|verizon.*internet|broadband.*bill|wifi.*bill",
+      "category": "Internet & Utilities",
+      "confidence": 1.0,
+      "note": "Internet service provider (intl.)"
+    },
+    {
+      "pattern": "electricity.*bill|electric.*bill|\\bbescom\\b|\\btorrent\\b.*power|\\bmsedcl\\b|\\btata\\b.*power|\\badani\\b.*electric|\\bbses\\b|\\bbrpl\\b|\\bbypl\\b|power bill|utility bill",
+      "category": "Internet & Utilities",
+      "confidence": 1.0,
+      "note": "Electricity / power (Indian discoms)"
+    },
+    {
+      "pattern": "\\bgas\\b.*bill|piped.*gas|\\bigl\\b|\\bmgl\\b|water.*bill|\\bwater\\b.*(?:supply|charge)",
+      "category": "Internet & Utilities",
+      "confidence": 0.9,
+      "note": "Gas / water utility"
+    },
+    {
+      "pattern": "(?:nach|neft|upi)[-/].*(?:airtel|jio|bsnl|act fibernet|bescom|tata power|electricity|broadband)",
+      "category": "Internet & Utilities",
+      "confidence": 0.85,
+      "note": "Utility payment via Indian banking auto-debit"
+    },
+    {
+      "_group": "â”€â”€ INSURANCE â”€â”€",
+      "pattern": "insurance premium|health insurance|group.*insurance|d&o insurance|liability insurance|cyber insurance|keyman insurance",
+      "category": "Insurance",
+      "confidence": 1.0,
+      "note": "Insurance premium (generic)"
+    },
+    {
+      "pattern": "\\bhdfc\\b.*(?:life|ergo)|\\bicici\\b.*(?:lombard|prudential)|\\bbajaj\\b.*allianz|\\bstar\\b.*health|\\bniva\\b.*bupa|\\bcare\\b.*health|\\bdigit\\b.*(?:insurance|general)|\\backo\\b|\\btata\\b.*aia|\\bmax\\b.*(?:life|bupa)",
+      "category": "Insurance",
+      "confidence": 1.0,
+      "note": "Indian insurance company"
+    },
+    {
+      "_group": "â”€â”€ LOAN REPAYMENTS â”€â”€",
+      "pattern": "\\bemi\\b|loan.*emi|loan.*repayment|emi.*payment|term loan.*repay|debt.*repay|\\bnach\\b.*(?:emi|loan|repay)|auto.*debit.*(?:loan|emi)",
+      "category": "Loan EMI / Debt Repayment",
+      "confidence": 1.0,
+      "note": "Loan installment repayment"
+    },
+    {
+      "_group": "â”€â”€ MARKETING & ADS â”€â”€",
+      "pattern": "\\bmeta\\b.*ads|facebook ads|instagram ads|\\bfb\\b.*ads|meta.*advertis",
+      "category": "Marketing & Advertising",
+      "confidence": 1.0,
+      "note": "Meta / Facebook advertising"
+    },
+    {
+      "pattern": "google ads|google adwords|google.*campaign|\\badwords\\b",
+      "category": "Marketing & Advertising",
+      "confidence": 1.0,
+      "note": "Google advertising"
+    },
+    {
+      "pattern": "linkedin ads|linkedin.*campaign|twitter ads|\\bx\\b.*ads|youtube ads|programmatic|display ads|performance marketing",
+      "category": "Marketing & Advertising",
+      "confidence": 1.0,
+      "note": "Social media / programmatic advertising"
+    },
+    {
+      "pattern": "\\btaboola\\b|\\boutbrain\\b|\\bmoj\\b.*ads|\\bshare\\s*chat\\b.*ads|\\binmobi\\b",
+      "category": "Marketing & Advertising",
+      "confidence": 1.0,
+      "note": "Native / Indian ad networks"
+    },
+    {
+      "pattern": "\\bahrefs\\b|\\bsemrush\\b|\\bmoz\\b.*(?:pro|seo)|\\bseo\\b.*(?:tool|service|agency)",
+      "category": "Marketing & Advertising",
+      "confidence": 0.95,
+      "note": "SEO tools / services"
+    },
+    {
+      "pattern": "ads campaign|ad campaign|advertising|sponsored post|influencer|media buy|pr agency|brand.*campaign|billboard|hoarding",
+      "category": "Marketing & Advertising",
+      "confidence": 0.8,
+      "note": "General marketing spend"
+    },
+    {
+      "_group": "â”€â”€ CONTRACTORS & FREELANCERS â”€â”€",
+      "pattern": "\\bupwork\\b|\\btoptal\\b|\\bfiverr\\b|freelancer\\.com|99designs|designhill|\\bpeopleperhour\\b",
+      "category": "Contractor & Freelancer",
+      "confidence": 1.0,
+      "note": "Freelance platform payment"
+    },
+    {
+      "pattern": "contractor.*payment|freelancer.*payment|consultant.*fee|consulting.*invoice|independent.*contractor|retainer.*fee",
+      "category": "Contractor & Freelancer",
+      "confidence": 0.9,
+      "note": "Contractor or consultant"
+    },
+    {
+      "pattern": "(?:upi|neft|imps)[-/].*(?:consult|freelanc|contract|retainer)",
+      "category": "Contractor & Freelancer",
+      "confidence": 0.8,
+      "note": "Contractor payment via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ TRAVEL â”€â”€",
+      "pattern": "\\buber\\b|\\bola\\b(?!.*\\bgold\\b)|\\blyft\\b|\\brapido\\b|cab.*booking|taxi.*fare|\\bmeru\\b.*cab",
+      "category": "Travel & Accommodation",
+      "confidence": 1.0,
+      "note": "Ride-hailing / taxi"
+    },
+    {
+      "pattern": "\\bindigo\\b|\\bair\\s*india\\b|\\bvistara\\b|\\bspicejet\\b|\\bakasa\\b|\\bgo\\s*first\\b|american airlines|united airlines|delta|emirates|\\bflight\\b|airfare|air ticket",
+      "category": "Travel & Accommodation",
+      "confidence": 1.0,
+      "note": "Airlines / flights"
+    },
+    {
+      "pattern": "\\bhotel\\b|\\bmarriott\\b|\\bhilton\\b|\\bairbnb\\b|\\boyo\\b|\\btreebo\\b|\\bfabhotel\\b|\\btaj\\b.*hotel|\\boberoi\\b|\\bitc\\b.*hotel|accommodation",
+      "category": "Travel & Accommodation",
+      "confidence": 1.0,
+      "note": "Hotels / accommodation"
+    },
+    {
+      "pattern": "\\bmakemytrip\\b|\\bmmt\\b|\\bcleartrip\\b|\\bgoibibo\\b|\\byatra\\b|\\bixigo\\b|\\beasemytrip\\b|booking\\.com|\\bconfirmtkt\\b|\\birctc\\b",
+      "category": "Travel & Accommodation",
+      "confidence": 1.0,
+      "note": "Indian travel booking platforms"
+    },
+    {
+      "pattern": "client visit|business travel|travel.*expense|travel.*reimburs|travel.*advance",
+      "category": "Travel & Accommodation",
+      "confidence": 0.85,
+      "note": "Business travel (generic)"
+    },
+    {
+      "_group": "â”€â”€ FOOD & MEALS â”€â”€",
+      "pattern": "\\bswiggy\\b|\\bzomato\\b|\\bdoordash\\b|\\bubereats\\b|\\bdunzo\\b.*(?:food|delivery|order)",
+      "category": "Food, Meals & Entertainment",
+      "confidence": 1.0,
+      "note": "Food delivery platform"
+    },
+    {
+      "pattern": "food delivery|team lunch|team dinner|office lunch|office pantry|catering.*office",
+      "category": "Food, Meals & Entertainment",
+      "confidence": 1.0,
+      "note": "Office meals / catering"
+    },
+    {
+      "pattern": "\\bstarbucks\\b|\\bcafe\\b|\\bcoffee\\b|restaurant|\\bdining\\b|\\blunch\\b|\\bdinner\\b|\\bbreakfast\\b|\\bccd\\b|chaayos|\\bthirdwave\\b|\\bblue\\s*tokai\\b",
+      "category": "Food, Meals & Entertainment",
+      "confidence": 0.8,
+      "note": "Restaurant / cafe"
+    },
+    {
+      "pattern": "(?:upi|neft|imps)[-/].*(?:swiggy|zomato|starbucks|dominos|mcdonalds|pizza|restaurant|cafe|chaayos)",
+      "category": "Food, Meals & Entertainment",
+      "confidence": 0.85,
+      "note": "Food payment via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ LOGISTICS & SHIPPING â”€â”€",
+      "pattern": "\\bdelhivery\\b|\\bshiprocket\\b|\\becom\\s*express\\b|\\bxpressbees\\b|\\bshadowfax\\b|\\bdunzo\\b(?!.*food)|\\bporter\\b|\\bborzo\\b|\\blalamove\\b",
+      "category": "Logistics & Shipping",
+      "confidence": 1.0,
+      "note": "Indian logistics / hyperlocal delivery"
+    },
+    {
+      "pattern": "\\bbluedart\\b|\\bdtdc\\b|\\bfedex\\b|\\bdhl\\b|\\bindia\\s*post\\b|\\bspeed\\s*post\\b|\\bgati\\b|\\bprofessional\\s*couriers\\b|\\btci\\b.*express",
+      "category": "Logistics & Shipping",
+      "confidence": 1.0,
+      "note": "Courier / logistics companies"
+    },
+    {
+      "pattern": "shipping.*charge|courier.*charge|freight.*charge|logistics.*fee|delivery.*charge|packing.*charge|warehousing.*fee",
+      "category": "Logistics & Shipping",
+      "confidence": 0.85,
+      "note": "Generic shipping / logistics keyword"
+    },
+    {
+      "pattern": "(?:neft|imps|upi|rtgs)[-/].*(?:delhivery|shiprocket|bluedart|dtdc|ecom express|shadowfax|porter)",
+      "category": "Logistics & Shipping",
+      "confidence": 0.9,
+      "note": "Logistics payment via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ PROFESSIONAL FEES â”€â”€",
+      "pattern": "\\bca \\b|\\bca$|chartered accountant|audit fee|statutory audit|\\bca fee|\\bcs fee|company secretary|roc filing|\\bca\\b.*(?:consult|fee|audit)",
+      "category": "Professional & Legal Fees",
+      "confidence": 1.0,
+      "note": "CA / company secretary fees"
+    },
+    {
+      "pattern": "legal fee|lawyer fee|advocate fee|law firm|legal counsel|legal retainer|professional fee|advisory fee|\\bip\\b.*(?:filing|registr)|trademark.*(?:filing|registr)|patent.*(?:filing|fee)",
+      "category": "Professional & Legal Fees",
+      "confidence": 0.9,
+      "note": "Legal / advisory / IP fees"
+    },
+    {
+      "pattern": "(?:neft|imps|upi|rtgs)[-/].*(?:advocate|lawyer|legal|\\bca\\b|chartered|company secretary)",
+      "category": "Professional & Legal Fees",
+      "confidence": 0.8,
+      "note": "Professional fee via Indian banking rails"
+    },
+    {
+      "_group": "â”€â”€ GST PAYMENT â”€â”€",
+      "pattern": "\\bgst\\b.*(?:payment|challan|deposit|remit)|\\bcgst\\b|\\bsgst\\b|\\bigst\\b|gst.*(?:3b|r1|return)|electronic.*(?:cash|credit).*ledger",
+      "category": "GST Payment",
+      "confidence": 1.0,
+      "note": "GST payment / challan"
+    },
+    {
+      "pattern": "(?:neft|rtgs)[-/].*(?:gst|cgst|sgst|igst|goods.*service.*tax)",
+      "category": "GST Payment",
+      "confidence": 0.95,
+      "note": "GST payment via banking rails"
+    },
+    {
+      "_group": "â”€â”€ TDS PAYMENT â”€â”€",
+      "pattern": "\\btds\\b.*(?:payment|challan|deposit|remit)|tds.*(?:26q|24q|27q)|\\btraces\\b|\\b26qb\\b|\\b26qc\\b|\\b281\\b.*challan|tax deducted.*source",
+      "category": "TDS Payment",
+      "confidence": 1.0,
+      "note": "TDS challan / deposit"
+    },
+    {
+      "pattern": "(?:neft|rtgs)[-/].*(?:tds|\\b26q|tax.deducted|\\b281\\b.*challan)",
+      "category": "TDS Payment",
+      "confidence": 0.95,
+      "note": "TDS payment via banking rails"
+    },
+    {
+      "_group": "â”€â”€ ADVANCE TAX â”€â”€",
+      "pattern": "advance tax|advance.*income.*tax|\\b280\\b.*challan|self.*assessment.*tax|\\bsat\\b.*(?:challan|payment)|quarterly.*(?:income.*tax|advance.*tax)",
+      "category": "Advance Tax",
+      "confidence": 1.0,
+      "note": "Quarterly advance income tax"
+    },
+    {
+      "_group": "â”€â”€ OTHER TAXES & GOVERNMENT DUES â”€â”€",
+      "pattern": "professional tax|\\bpt\\b.*(?:payment|challan|tax)|\\bpt\\b.*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
+      "category": "Taxes & Government Dues",
+      "confidence": 1.0,
+      "note": "Professional Tax"
+    },
+    {
+      "pattern": "\\bmca\\b.*(?:fee|filing|annual|charge)|\\broc\\b.*(?:fee|filing|annual)|mca21|\\bdin\\b.*(?:fee|filing)|\\bdsc\\b.*(?:fee|renewal)|stamp duty|\\bshare\\b.*stamp",
+      "category": "Taxes & Government Dues",
+      "confidence": 1.0,
+      "note": "MCA / ROC filings / stamp duty"
+    },
+    {
+      "pattern": "government.*(?:fee|levy|charge|due)|\\bcess\\b|\\bswachh\\b.*bharat|\\bkrishi\\b.*kalyan|municipal.*tax|property.*tax|shop.*establish.*(?:license|renewal)",
+      "category": "Taxes & Government Dues",
+      "confidence": 0.85,
+      "note": "Miscellaneous government dues"
+    },
+    {
+      "_group": "â”€â”€ BANK CHARGES & FEES â”€â”€",
+      "pattern": "bank.*(?:charge|fee|commission)|\\bamt\\b|annual.*maintenance|account.*maintenance|transaction.*(?:charge|fee)|\\bchq?\\b.*(?:return|bounce).*(?:charge|fee)",
+      "category": "Bank Charges & Fees",
+      "confidence": 1.0,
+      "note": "Bank account charges"
+    },
+    {
+      "pattern": "\\bneft\\b.*(?:charge|fee)|\\brtgs\\b.*(?:charge|fee)|\\bimps\\b.*(?:charge|fee)|\\bdd\\b.*(?:charge|commission)|\\bswift\\b.*(?:charge|fee)|\\bnostro\\b.*(?:charge|fee)",
+      "category": "Bank Charges & Fees",
+      "confidence": 1.0,
+      "note": "Banking transaction fees (NEFT/RTGS/SWIFT)"
+    },
+    {
+      "pattern": "forex.*(?:charge|markup|fee|conversion)|currency.*(?:conversion|markup)|foreign.*exchange.*(?:charge|fee)",
+      "category": "Bank Charges & Fees",
+      "confidence": 0.95,
+      "note": "Forex / currency conversion charges"
+    },
+    {
+      "pattern": "debit card.*(?:charge|fee|annual)|credit card.*(?:charge|fee|annual)|\\bpos\\b.*(?:charge|fee)|sms.*(?:alert|charge)|\\bstatement\\b.*(?:charge|fee)",
+      "category": "Bank Charges & Fees",
+      "confidence": 0.9,
+      "note": "Card / statement related charges"
+    },
+    {
+      "_group": "â”€â”€ PAYMENT GATEWAY FEES â”€â”€",
+      "pattern": "razorpay.*(?:fee|charge|commission|mdr|deduction)|cashfree.*(?:fee|charge|commission|mdr)|\\bpayu\\b.*(?:fee|charge|commission|mdr)",
+      "category": "Payment Gateway Fees",
+      "confidence": 1.0,
+      "note": "Indian payment gateway MDR / fee"
+    },
+    {
+      "pattern": "stripe.*(?:fee|charge|commission)|gateway.*(?:fee|charge|commission|mdr)|\\bmdr\\b|merchant.*discount.*rate|payment.*processing.*fee",
+      "category": "Payment Gateway Fees",
+      "confidence": 0.9,
+      "note": "Payment gateway fee (generic)"
+    },
+    {
+      "_group": "â”€â”€ EQUIPMENT â”€â”€",
+      "pattern": "\\bmacbook\\b|\\bipad\\b|\\blaptop\\b|\\bmonitor\\b|\\bkeyboard\\b|\\bmouse\\b|\\bprinter\\b|\\bserver\\b|hardware purchase|equipment purchase|\\blenovo\\b|\\bhp\\b.*(?:laptop|desktop|probook)|\\bdell\\b.*(?:laptop|desktop|latitude)",
+      "category": "Equipment & Hardware",
+      "confidence": 1.0,
+      "note": "Hardware / equipment"
+    },
+    {
+      "pattern": "\\bcroma\\b|\\breliance\\b.*digital|\\bvijay\\b.*sales|\\bamazon\\b.*(?:laptop|monitor|keyboard|mouse|printer|hardware)",
+      "category": "Equipment & Hardware",
+      "confidence": 0.9,
+      "note": "Electronics retailer (Indian)"
+    },
+    {
+      "pattern": "office furniture|\\bstanding desk\\b|ergonomic chair|\\bherman\\b.*miller|office.*(?:chair|desk|table|whiteboard)",
+      "category": "Equipment & Hardware",
+      "confidence": 0.9,
+      "note": "Office furniture"
+    },
+    {
+      "_group": "â”€â”€ OFFICE SUPPLIES & PRINTING â”€â”€",
+      "pattern": "office supplies|stationery|office.*material|cleaning.*supplies|pantry.*supplies|\\bstaples\\b",
+      "category": "Office Supplies & Printing",
+      "confidence": 0.85,
+      "note": "Office supplies"
+    },
+    {
+      "pattern": "printing.*charge|\\bvistaprint\\b|visiting card|business card|banner.*print|brochure.*print|pamphlet",
+      "category": "Office Supplies & Printing",
+      "confidence": 0.85,
+      "note": "Printing / stationery"
+    },
+    {
+      "_group": "â”€â”€ INTERNAL TRANSFERS (must come before generic patterns) â”€â”€",
+      "pattern": "transfer to own|transfer to self|inter.account|internal transfer|own.*account.*transfer|self.*transfer|(?:neft|imps|rtgs).*(?:own|self).*(?:account|a/?c)",
+      "category": "Inter-Account Transfer",
+      "confidence": 0.95,
+      "note": "Internal / own-account transfer"
+    },
+    {
+      "pattern": "opening balance|closing balance|balance brought forward|balance\\s*b/?f|balance\\s*c/?f",
+      "category": "Inter-Account Transfer",
+      "confidence": 0.9,
+      "note": "Opening/closing balance entries (exclude from transactions)"
+    },
+    {
+      "_group": "â”€â”€ SECURITY DEPOSITS â”€â”€",
+      "pattern": "security deposit|\\bsd\\b.*(?:paid|received|refund)|rental.*deposit|office.*deposit|refundable.*deposit",
+      "category": "Security Deposit",
+      "confidence": 0.9,
+      "note": "Security deposit (balance sheet item)"
+    },
+    {
+      "_group": "â”€â”€ ADVANCES & PREPAYMENTS â”€â”€",
+      "pattern": "advance.*vendor|vendor.*advance|prepayment.*vendor|supplier.*deposit|prepaid.*service|advance.*supplier|vendor.*deposit",
+      "category": "Advance / Prepayment to Vendor",
+      "confidence": 0.85,
+      "note": "Vendor advance or prepayment"
+    },
+    {
+      "_group": "â”€â”€ COGS (broad patterns, keep lower) â”€â”€",
+      "pattern": "raw material|packaging.*material|manufacturing.*cost|production.*cost|fulfilment.*cost|fulfillment.*cost|cost of goods",
+      "category": "Cost of Goods Sold (COGS)",
+      "confidence": 0.85,
+      "note": "Direct cost / COGS"
+    },
+    {
+      "_group": "â”€â”€ BROAD CATCH-ALL PATTERNS (low confidence, near bottom) â”€â”€",
+      "pattern": "(?:upi|neft|imps|rtgs|nach)[-/].*(?:rent|lease)",
+      "category": "Rent & Office Space",
+      "confidence": 0.7,
+      "note": "Possible rent via banking rails (low confidence)"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|rtgs|nach)[-/].*(?:insurance|premium)",
+      "category": "Insurance",
+      "confidence": 0.7,
+      "note": "Possible insurance via banking rails (low confidence)"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|rtgs|nach)[-/].*(?:tax|govt|government)",
+      "category": "Taxes & Government Dues",
+      "confidence": 0.65,
+      "note": "Possible tax/govt payment via banking rails (low confidence)"
+    },
+    {
+      "pattern": "(?:upi|neft|imps|rtgs|nach)[-/].*(?:amazon|flipkart)(?!.*(?:web service|aws))",
+      "category": "Other Expense",
+      "confidence": 0.6,
+      "note": "Amazon/Flipkart purchase (could be supplies or equipment)"
+    },
+    {
+      "pattern": ".*(?:@okicici|@ybl|@paytm|@apl|@ibl|@upi|@axisbank|@okhdfcbank|@oksbi|@okaxis|@icici|@sbi).*",
+      "category": "Other Expense",
+      "confidence": 0.5,
+      "note": "Generic UPI payment â€” needs manual review (UPI handle detected)"
+    },
+    {
+      "pattern": "\\btest\\ new\\ gigantic\\ robot\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 0.87,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bsales\\b",
+      "category": "Product / Service Revenue",
+      "confidence": 1.0,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "pattern": "\\bgoods\\ cost\\b",
+      "category": "Cost of Goods Sold (COGS)",
+      "confidence": 0.95,
+      "note": "Auto-learned by LLM Fallback (Groq)"
+    },
+    {
+      "_group": "â”€â”€ FALLBACK CATCH-ALLS (always last) â”€â”€",
+      "pattern": "FALLBACK_INFLOW",
+      "category": "Other Income",
+      "confidence": 0.5,
+      "note": "INTERNAL: Used as fallback for unmatched inflows â€” do not edit pattern"
+    },
+    {
+      "pattern": "FALLBACK_OUTFLOW",
+      "category": "Other Expense",
+      "confidence": 0.5,
+      "note": "INTERNAL: Used as fallback for unmatched outflows â€” do not edit pattern"
+    }
+  ]
+}

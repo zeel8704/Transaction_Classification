@@ -45,7 +45,9 @@ class KPIComputer:
         self.opening_cash       = opening_cash_balance
         self.headcount          = headcount
         self._operating_df      = self._filter_operating(df)
-        self._months            = sorted(df["Month"].unique())
+        # Filter out NaN/invalid months and sort
+        valid_months = df["Month"].dropna().unique()
+        self._months            = sorted([m for m in valid_months if str(m) != 'NaT' and str(m) != 'nan'])
 
     # ── Setup ────────────────────────────────────────────────────────────────
 

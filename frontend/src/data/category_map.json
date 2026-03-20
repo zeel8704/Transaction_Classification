@@ -1,0 +1,308 @@
+{
+  "categories": {
+    "Product / Service Revenue": {
+      "kpi_section": "Income Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Core Revenue",
+      "flow_type": "Inflow",
+      "color": "1D9E75",
+      "description": "Revenue from core product or service sales. Stripe, Razorpay settlements, SaaS subscriptions received."
+    },
+    "Accounts Receivable Receipt": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": false,
+      "sub_category": "Cash Timing",
+      "flow_type": "Inflow",
+      "color": "1D9E75",
+      "description": "Payment received against a previously raised invoice. Not new revenue — just cash timing."
+    },
+    "Investor Funding / Equity": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": true,
+      "sub_category": "Non-operating Inflow",
+      "flow_type": "Inflow",
+      "color": "534AB7",
+      "description": "Seed/Series rounds, angel investments, SAFE/convertible note proceeds. Excluded from P&L."
+    },
+    "Loan / Debt Proceeds": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": true,
+      "sub_category": "Non-operating Inflow",
+      "flow_type": "Inflow",
+      "color": "378ADD",
+      "description": "Bank loans, venture debt, working capital credit lines received."
+    },
+    "Grant / Subsidy Received": {
+      "kpi_section": "Income Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Non-operating Inflow",
+      "flow_type": "Inflow",
+      "color": "0F6E56",
+      "description": "Government grants (Startup India, MEITY, DSIR), accelerator grants, R&D subsidies."
+    },
+    "Refund Received": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Contra-Expense",
+      "flow_type": "Inflow",
+      "color": "888780",
+      "description": "Money returned from a vendor, overpayment refund, or cancelled subscription."
+    },
+    "Interest / Investment Income": {
+      "kpi_section": "Income Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Non-operating Income",
+      "flow_type": "Inflow",
+      "color": "BA7517",
+      "description": "Bank interest, FD returns, liquid fund redemptions, treasury income."
+    },
+    "Other Income": {
+      "kpi_section": "Income Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Miscellaneous",
+      "flow_type": "Inflow",
+      "color": "888780",
+      "description": "Any inflow not fitting the above categories."
+    },
+    "Salaries & Payroll": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "E24B4A",
+      "description": "Employee salaries, PF/ESI contributions, payroll processor payments (RazorpayX Payroll, Keka, etc.)."
+    },
+    "Director Remuneration": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "C73E3E",
+      "description": "Salary, commission, or sitting fees paid to directors. Disclosed separately per Companies Act 2013 Sec 197."
+    },
+    "Rent & Office Space": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "D85A30",
+      "description": "Office rent, co-working memberships (WeWork, Awfis, IndiQube, BHIVE), virtual office fees."
+    },
+    "Cloud Infrastructure": {
+      "kpi_section": "Profitability",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – COGS",
+      "flow_type": "Outflow",
+      "color": "2D7DD2",
+      "description": "AWS, GCP, Azure, DigitalOcean, Hetzner — server/compute/storage costs that scale with customers. COGS for tech startups."
+    },
+    "Software & SaaS Subscriptions": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "993C1D",
+      "description": "Notion, Slack, GitHub, Figma, Zoom, Linear, Jira, Zoho, and other productivity/dev tools."
+    },
+    "Domain, Hosting & DNS": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "4A90A4",
+      "description": "Domain registrations (GoDaddy, Namecheap), DNS services (Cloudflare), SSL certificates."
+    },
+    "Internet & Utilities": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "639922",
+      "description": "Internet service (Airtel, Jio, ACT), electricity, water, and other utility bills."
+    },
+    "Insurance": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "5F5E5A",
+      "description": "Group health insurance, D&O insurance, general liability, cyber insurance, keyman insurance."
+    },
+    "Loan EMI / Debt Repayment": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": false,
+      "sub_category": "Fixed Cost",
+      "flow_type": "Outflow",
+      "color": "791F1F",
+      "description": "Monthly EMI payments on term loans, working capital repayments. Includes both principal and interest components."
+    },
+    "Cost of Goods Sold (COGS)": {
+      "kpi_section": "Profitability",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – COGS",
+      "flow_type": "Outflow",
+      "color": "D85A30",
+      "description": "Direct costs tied to delivering your product/service: packaging, raw materials, manufacturing, fulfilment."
+    },
+    "Marketing & Advertising": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Growth",
+      "flow_type": "Outflow",
+      "color": "D4537E",
+      "description": "Meta Ads, Google Ads, LinkedIn Ads, influencer payments, SEO tools, sponsorships, PR agencies."
+    },
+    "Contractor & Freelancer": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "7F77DD",
+      "description": "Upwork, Toptal, Fiverr payments, independent contractor invoices, studio/agency fees."
+    },
+    "Travel & Accommodation": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "EF9F27",
+      "description": "Flights, hotels, Uber/Ola for business travel, MakeMyTrip, Cleartrip, client visit expenses."
+    },
+    "Professional & Legal Fees": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Compliance",
+      "flow_type": "Outflow",
+      "color": "534AB7",
+      "description": "CA/auditor fees, legal counsel, company secretary, compliance filings, trademark/IP registration."
+    },
+    "GST Payment": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Compliance",
+      "flow_type": "Outflow",
+      "color": "A32D2D",
+      "description": "GST liability payments (CGST, SGST, IGST) via challan or electronic cash/credit ledger."
+    },
+    "TDS Payment": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Compliance",
+      "flow_type": "Outflow",
+      "color": "B33A3A",
+      "description": "Tax Deducted at Source challans — Sec 194C/J/H/I/IA, Form 26QB, 26QC. Deposited monthly/quarterly."
+    },
+    "Advance Tax": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Compliance",
+      "flow_type": "Outflow",
+      "color": "8B2020",
+      "description": "Quarterly advance income tax installments (Jun 15, Sep 15, Dec 15, Mar 15)."
+    },
+    "Taxes & Government Dues": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Compliance",
+      "flow_type": "Outflow",
+      "color": "A32D2D",
+      "description": "Professional Tax, ROC fees, MCA annual filings, stamp duty, and other government levies not covered by GST/TDS/Advance Tax."
+    },
+    "Logistics & Shipping": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "D4881E",
+      "description": "Courier & shipping: Delhivery, Shiprocket, Bluedart, DTDC, Dunzo, Porter, Shadowfax, Ecom Express."
+    },
+    "Bank Charges & Fees": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "6B6B6B",
+      "description": "Bank transaction charges, NEFT/RTGS fees, forex markup, SWIFT charges, annual account maintenance."
+    },
+    "Payment Gateway Fees": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "5A7D9A",
+      "description": "Razorpay/Cashfree/PayU/Stripe transaction fees and MDR charges. Separate from settlement inflows."
+    },
+    "Recruitment & Hiring": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "9B59B6",
+      "description": "Naukri, LinkedIn Recruiter, IIMJobs, recruitment agency fees, job portal subscriptions, background checks."
+    },
+    "Equipment & Hardware": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "One-time / Capex",
+      "flow_type": "Outflow",
+      "color": "3B6D11",
+      "description": "Laptops, monitors, servers, office equipment, peripherals, furniture."
+    },
+    "Food, Meals & Entertainment": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "BA7517",
+      "description": "Team lunches, client entertainment, food delivery (Swiggy, Zomato), café expenses."
+    },
+    "Office Supplies & Printing": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Variable Cost – Operations",
+      "flow_type": "Outflow",
+      "color": "7D8C6E",
+      "description": "Stationery, printer cartridges, office materials, cleaning supplies, pantry supplies."
+    },
+    "Accounts Payable Payment": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": false,
+      "sub_category": "Cash Timing",
+      "flow_type": "Outflow",
+      "color": "E24B4A",
+      "description": "Payment against a vendor invoice that was previously accrued."
+    },
+    "Security Deposit": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": true,
+      "sub_category": "Balance Sheet",
+      "flow_type": "Both",
+      "color": "888780",
+      "description": "Office security deposits paid or received. Balance sheet item, not P&L."
+    },
+    "Inter-Account Transfer": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": true,
+      "sub_category": "Internal – Exclude",
+      "flow_type": "Both",
+      "color": "5F5E5A",
+      "description": "Transfers between your own bank accounts. Must be excluded to avoid double-counting."
+    },
+    "Advance / Prepayment to Vendor": {
+      "kpi_section": "Cash Flow Management",
+      "exclude_from_pl": false,
+      "sub_category": "One-time / Capex",
+      "flow_type": "Outflow",
+      "color": "EF9F27",
+      "description": "Advance payments to suppliers, prepaid annual subscriptions, vendor deposits."
+    },
+    "Other Expense": {
+      "kpi_section": "Expense Analysis",
+      "exclude_from_pl": false,
+      "sub_category": "Miscellaneous",
+      "flow_type": "Outflow",
+      "color": "888780",
+      "description": "Any outflow not fitting the above categories."
+    }
+  }
+}

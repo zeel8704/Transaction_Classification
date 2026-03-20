@@ -870,6 +870,8 @@
                   <th data-col="date" style="width:140px;">Date <span class="sort" id="sort-date"></span></th>
                   <th data-col="description">Description <span class="sort" id="sort-description"></span></th>
                   <th data-col="amount" style="width:120px; text-align:right;">Amount <span class="sort" id="sort-amount"></span></th>
+                  <th data-col="type" style="width:110px;">Type <span class="sort" id="sort-type"></span></th>
+                  <th data-col="behavior" style="width:120px;">Behavior <span class="sort" id="sort-behavior"></span></th>
                   <th data-col="category" style="width:260px;">Category <span class="sort" id="sort-category"></span></th>
                   <th data-col="confidence" style="width:120px;">Confidence <span class="sort" id="sort-confidence"></span></th>
                   <th data-col="source" style="width:120px;">Source <span class="sort" id="sort-source"></span></th>
@@ -877,7 +879,7 @@
                 </tr>
               </thead>
               <tbody id="tbody">
-                <tr><td class="empty" colspan="8">Upload a CSV to begin.</td></tr>
+                <tr><td class="empty" colspan="10">Upload a CSV to begin.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1075,6 +1077,30 @@
       const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
       const CATEGORY_LIST = Object.keys(CATEGORY_MAP);
 
+      function inferTypeFromCategory(category){
+        const meta = CATEGORY_MAP[String(category || '').trim()];
+        const sub = String(meta?.sub || '');
+        const flow = String(meta?.flow || '');
+        if (String(category) === 'Cost of Goods Sold (COGS)' || sub.includes('Variable Cost – COGS')) return 'COGS';
+        if (flow === 'Inflow') return 'Income';
+        return 'Expense';
+      }
+
+      function inferBehaviorFromCategory(category, type){
+        const t = type || inferTypeFromCategory(category);
+        if (t === 'Income' || t === 'COGS') return '';
+        const meta = CATEGORY_MAP[String(category || '').trim()];
+        const sub = String(meta?.sub || '');
+        if (sub.includes('Fixed Cost')) return 'Fixed';
+        if (sub.includes('Variable Cost')) return 'Variable';
+        return 'Fixed';
+      }
+
+      function setDerivedFields(tx){
+        tx.type = inferTypeFromCategory(tx.category);
+        tx.behavior = inferBehaviorFromCategory(tx.category, tx.type);
+      }
+
       function formatCurrency(n){
         const sign = n < 0 ? '-' : '';
         const abs = Math.abs(n);
@@ -1199,10 +1225,15 @@
         for (const rule of RULES) {
           const regex = new RegExp(rule.pattern, 'i');
           if (regex.test(desc)) {
-            return { category: rule.category, confidence: rule.confidence, source: 'REGEX' };
+            const type = inferTypeFromCategory(rule.category);
+            const behavior = inferBehaviorFromCategory(rule.category, type);
+            return { category: rule.category, type, behavior, confidence: rule.confidence, source: 'REGEX' };
           }
         }
-        return { category: amount >= 0 ? 'Other Income' : 'Other Expense', confidence: 0.4, source: 'REGEX_FALLBACK' };
+        const category = amount >= 0 ? 'Other Income' : 'Other Expense';
+        const type = inferTypeFromCategory(category);
+        const behavior = inferBehaviorFromCategory(category, type);
+        return { category, type, behavior, confidence: 0.4, source: 'REGEX_FALLBACK' };
       }
 
       // ---------- KPI computation (exact) ----------
@@ -1491,7 +1522,7 @@
             av = a[col]; bv = b[col];
             return (av - bv) * dir;
           }
-          if (col === 'category' || col === 'source'){
+          if (col === 'type' || col === 'behavior' || col === 'category' || col === 'source'){
             av = String(a[col] || '');
             bv = String(b[col] || '');
             return av.localeCompare(bv) * dir;
@@ -1508,13 +1539,13 @@
 
         if (state.transactions.length === 0){
           const tr = document.createElement('tr');
-          tr.innerHTML = `<td class="empty" colspan="8">Upload a CSV to begin.</td>`;
+          tr.innerHTML = `<td class="empty" colspan="10">Upload a CSV to begin.</td>`;
           tbody.appendChild(tr);
           return;
         }
         if (list.length === 0){
           const tr = document.createElement('tr');
-          tr.innerHTML = `<td class="empty" colspan="8">No transactions match your filters.</td>`;
+          tr.innerHTML = `<td class="empty" colspan="10">No transactions match your filters.</td>`;
           tbody.appendChild(tr);
           return;
         }
@@ -1550,6 +1581,8 @@
             <td style="width:140px;">${escapeHtml(fmtDateDisplay(t.date))}</td>
             <td class="desc" title="${escapeHtml(desc)}"><span class="tip">${escapeHtml(descShort)}</span></td>
             <td class="amount num ${amtClass}" style="width:120px;">${escapeHtml(formatCurrency(t.amount))}</td>
+            <td style="width:110px;"><span class="tag">${escapeHtml(t.type || '')}</span></td>
+            <td style="width:120px;"><span class="tag" style="background:rgba(148,163,184,.12); border-color:rgba(148,163,184,.22); color:#cbd5e1;">${escapeHtml(t.behavior || '')}</span></td>
             <td style="width:260px;">
               <select class="pill-select" data-id="${t.id}" aria-label="Category select" style="border-color:${color}55; box-shadow:0 0 0 2px ${color}12; background: rgba(15,22,41,.85);">
                 ${CATEGORY_LIST.map(c => `<option value="${escapeHtml(c)}" ${c===t.category?'selected':''}>${escapeHtml(c)}</option>`).join('')}
@@ -1573,6 +1606,7 @@
             const newCat = e.currentTarget.value;
             const prevSource = t.source;
             t.category = newCat;
+            setDerivedFields(t);
             if (prevSource === 'MANUAL_NEEDED' || prevSource === 'AI' || prevSource === 'REGEX' || prevSource === 'REGEX_FALLBACK'){
               t.source = 'MANUAL';
               t.confidence = 1.0;
@@ -1595,7 +1629,7 @@
       }
 
       function updateSortIndicators(){
-        const cols = ['id','date','description','amount','category','confidence','source'];
+        const cols = ['id','date','description','amount','type','behavior','category','confidence','source'];
         for (const c of cols){
           const el = $(`#sort-${c}`);
           if (!el) continue;
@@ -1785,6 +1819,7 @@ Rules:
             if (cat && CATEGORY_MAP[cat]){
               t.category = cat;
             }
+            setDerivedFields(t);
             t.confidence = Number.isFinite(conf) ? conf : Math.min(t.confidence, 0.74);
 
             if (t.confidence >= 0.75){
@@ -1919,6 +1954,8 @@ Rules:
             description: desc,
             amount: amt,
             category: tier1.category,
+            type: tier1.type,
+            behavior: tier1.behavior,
             confidence: tier1.confidence,
             source: tier1.source === 'REGEX_FALLBACK' ? 'REGEX' : tier1.source,
             originalCategory: tier1.category,
@@ -1969,6 +2006,8 @@ Rules:
         const tier1 = applyRegexRules(t.description, t.amount);
         t.originalCategory = tier1.category;
         t.category = tier1.category;
+        t.type = tier1.type;
+        t.behavior = tier1.behavior;
         t.confidence = tier1.confidence;
         t.source = tier1.source === 'REGEX_FALLBACK' ? 'REGEX_FALLBACK' : tier1.source;
         t.groqCategory = null;
@@ -1998,6 +2037,7 @@ Rules:
           if (r && String(r.category||'').trim() && CATEGORY_MAP[String(r.category).trim()]){
             t.category = String(r.category).trim();
           }
+          setDerivedFields(t);
           t.confidence = clamp01(Number(r?.confidence));
           t.groqCategory = String(r?.category || '').trim() || null;
           if (t.confidence >= 0.75){
@@ -2056,6 +2096,8 @@ Rules:
           Date: t.date,
           Description: t.description,
           Amount: t.amount,
+          Type: t.type,
+          Behavior: t.behavior,
           Category: t.category,
           Confidence: Math.round(clamp01(t.confidence)*100) + '%',
           Source: t.source,
