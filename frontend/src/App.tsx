@@ -49,6 +49,7 @@ function App() {
           <DashboardPage
             transactions={transactions}
             onBack={() => setCurrentStep('results')}
+            onUpdateTransaction={handleUpdateTransaction}
           />
         );
       default:
